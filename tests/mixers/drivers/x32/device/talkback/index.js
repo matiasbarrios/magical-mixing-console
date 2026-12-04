@@ -6,10 +6,13 @@ const sent = [];
 
 const t = talkback({
     read: address => values[address],
+    readFresh: address => values[address],
     get: () => () => {},
     set: (address, value, translate) => {
         if (!address) return;
-        sent.push([address, translate ? translate(value) : value]);
+        const next = translate ? translate(value) : value;
+        if (next === undefined) return;
+        sent.push([address, next]);
     },
     model: 'X32',
 });
@@ -108,8 +111,8 @@ describe('x32 talkback destinations', () => {
         expect(sent[0]).toEqual(['/config/talk/A/destmap', 0b100]);
     });
 
-    it('starts from nothing when the desk has not answered yet', () => {
+    it('writes nothing while the desk has not answered', () => {
         t.to.on.set(B, MAIN_STEREO, true);
-        expect(sent[0]).toEqual(['/config/talk/B/destmap', 1 << 16]);
+        expect(sent).toEqual([]);
     });
 });

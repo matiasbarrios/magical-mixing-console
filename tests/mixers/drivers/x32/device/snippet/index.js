@@ -8,6 +8,7 @@ const commands = [];
 
 const s = snippet({
     read: address => values[address],
+    readFresh: address => values[address],
     get: () => () => {},
     set: (address, value, translate) => {
         if (!address) return;
@@ -76,6 +77,9 @@ describe('x32 snippet scope', () => {
         const channelOne = scopeOf('channels', 0);
         const mixOne = scopeOf('auxbuses', 16);
         const dcaEight = scopeOf('maingrps', 15);
+        values[`${SLOT}/channels`] = 0;
+        values[`${SLOT}/auxbuses`] = 0;
+        values[`${SLOT}/maingrps`] = 0;
 
         s.scope.on.set(SNIPPET_THREE, channelOne, true);
         s.scope.on.set(SNIPPET_THREE, mixOne, true);

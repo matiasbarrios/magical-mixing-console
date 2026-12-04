@@ -44,6 +44,7 @@ describe('x32 bus mute group', () => {
     const stored = {};
     const feature = assignment({
         read: address => stored[address],
+        readFresh: address => stored[address],
         get: (address, callback) => {
             callback(stored[address]);
             return () => {};

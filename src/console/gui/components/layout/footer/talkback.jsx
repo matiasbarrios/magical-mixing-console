@@ -1,20 +1,17 @@
 // Requirements
-import { useCallback } from 'react';
 import { Button, Flex } from '@radix-ui/themes';
-import { useDevice, useTalkbackOn, useTalkbackOptions } from '@magical-mixing/mixers-react';
+import { useDevice, useTalkbackOptions } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../language';
 import { useUiSize } from '../../theme';
+import { useTalkbackPress } from '../../talkbackPress';
 
 
 // Internal
-// Whether pressing latches or lasts only while held is the desk's `latch`, not this button's.
 const Path = ({ talkbackId, name }) => {
     const { disabled } = useDevice();
     const { t } = useLanguage();
     const { textSize } = useUiSize();
-    const { has, value, toggle } = useTalkbackOn(talkbackId);
-
-    const talk = useCallback(() => toggle(), [toggle]);
+    const { has, value, handlers } = useTalkbackPress(talkbackId);
 
     if (!has) return null;
 
@@ -23,7 +20,7 @@ const Path = ({ talkbackId, name }) => {
             size={textSize}
             variant={value ? 'solid' : 'soft'}
             color={value ? 'red' : 'gray'}
-            onClick={talk}
+            {...handlers}
             disabled={disabled}
             aria-pressed={!!value}
         >

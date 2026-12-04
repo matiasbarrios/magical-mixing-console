@@ -36,6 +36,7 @@ import {
     Label, LabelControlTable, LABEL_CONTROL_CLASS, LABEL_WIDTH,
 } from '../../../../components/base/labelControlTable';
 import { DropdownMenuContent, DropdownMenuSubContent } from '../../../../components/base/dropdownMenuContent';
+import { sidechainSourceFind, sidechainSourceName } from '../../../../helpers/sidechainSource';
 
 
 // Variables
@@ -119,7 +120,7 @@ export const usePreset = (busId) => {
             sidechainFrequency.set(c.sidechainFrequency);
         }
         if (sidechainSource.has && c.sidechainSource !== undefined) {
-            const o = sidechainSource.options.find(a => a.name === c.sidechainSource);
+            const o = sidechainSourceFind(sidechainSource.options, c.sidechainSource);
             if (o) sidechainSource.set(o.id);
         }
     }, [knee, mode, ratio, threshold, gain, determination, mix, automatic, envelope,
@@ -145,8 +146,8 @@ export const usePreset = (busId) => {
             sidechainType: sidechainType.has ? sidechainType.options
                 .find(a => a.id === sidechainType.value)?.name : undefined,
             sidechainFrequency: sidechainFrequency.has ? sidechainFrequency.value : undefined,
-            sidechainSource: sidechainSource.has ? sidechainSource.options
-                .find(a => a.id === sidechainSource.value)?.name : undefined,
+            sidechainSource: sidechainSource.has ? sidechainSourceName(sidechainSource.options
+                .find(a => a.id === sidechainSource.value)) : undefined,
         });
     }, [mode.has, mode.value, mode.options, ratio.has, ratio.value, ratio.options,
         knee.has, knee.value, threshold.has, threshold.value, gain.has, gain.value,

@@ -13,9 +13,11 @@ const recording = (readValue) => {
     const stored = {};
     const io = {
         read: address => (address in stored ? stored[address] : readValue),
+        readFresh: address => (address in stored ? stored[address] : readValue),
         get: () => () => {},
         set: (address, value, translate) => {
             const next = translate ? translate(value) : value;
+            if (next === undefined) return;
             stored[address] = next;
             sent.push([address, next]);
         },
@@ -117,5 +119,11 @@ describe('x32 bus DCA', () => {
             ['/bus/01/grp/dca', 0],
             ['/main/m/grp/dca', 130],
         ]);
+    });
+
+    it('writes nothing while the desk has not answered', () => {
+        const unknown = recording(undefined);
+        assignment(unknown.io).on.set(0, 2, true);
+        expect(unknown.sent).toEqual([]);
     });
 });

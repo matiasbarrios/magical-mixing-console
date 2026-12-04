@@ -4,8 +4,8 @@ import { dca as assignment } from '@magical-mixing/mixers/drivers/x32/device/bus
 import { options as busOptions } from '@magical-mixing/mixers/drivers/x32/device/bus/options.js';
 import { dcaValues } from '../../../src/virtual-devices/x32/run/addressesValuesDca.js';
 
-// The virtual desk answers anything, so an address the driver writes and the desk has
-// never heard of reads zero and looks settled. This only checks they name the same places.
+// An address the driver writes and the virtual desk does not have is never answered. This
+// checks they name the same places.
 
 const addresses = () => {
     const sent = [];

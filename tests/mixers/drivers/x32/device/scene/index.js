@@ -8,10 +8,13 @@ const commands = [];
 
 const s = scene({
     read: address => values[address],
+    readFresh: address => values[address],
     get: () => () => {},
     set: (address, value, translate) => {
         if (!address) return;
-        sent.push([address, translate ? translate(value) : value]);
+        const next = translate ? translate(value) : value;
+        if (next === undefined) return;
+        sent.push([address, next]);
     },
     send: (address, ...args) => { commands.push([address, ...args]); },
 });

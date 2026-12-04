@@ -2,10 +2,11 @@
 import { useCallback, useMemo } from 'react';
 import { Flex, Text } from '@radix-ui/themes';
 import {
-    useDevice, useTalkbackDim, useTalkbackLatch, useTalkbackLevel, useTalkbackOn,
+    useDevice, useTalkbackDim, useTalkbackLatch, useTalkbackLevel,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../components/language';
 import { useUiSize } from '../../components/theme';
+import { useTalkbackPress } from '../../components/talkbackPress';
 import { ActiveToggleButton } from '../../components/base/activeToggleButton';
 import {
     Label, LabelControlTable, LABEL_CONTROL_CLASS, LABEL_WIDTH,
@@ -79,11 +80,9 @@ export default ({ talkbackId, name }) => {
     const { textSize } = useUiSize();
     const { disabled } = useDevice();
 
-    const on = useTalkbackOn(talkbackId);
+    const on = useTalkbackPress(talkbackId);
     const latch = useTalkbackLatch(talkbackId);
     const dim = useTalkbackDim(talkbackId);
-
-    const talk = useCallback(() => on.toggle(), [on]);
 
     const title = useMemo(() => `${t('Talkback')} ${name}`, [t, name]);
 
@@ -96,9 +95,9 @@ export default ({ talkbackId, name }) => {
                 {on.has && (
                     <ActiveToggleButton
                         active={!!on.value}
-                        onClick={talk}
                         disabled={disabled}
                         labels="onOff"
+                        {...on.handlers}
                     />
                 )}
             </Flex>

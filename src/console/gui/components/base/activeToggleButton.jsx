@@ -25,7 +25,7 @@ const useToggleLabel = (active, labels) => {
 // Exported
 export const ActiveToggleButton = ({
     active, onClick, disabled: disabledProp, size: sizeProp, activeColor = 'blue', inactiveColor = 'gray',
-    labels = 'activeInactive',
+    labels = 'activeInactive', ...rest
 }) => {
     const { disabled: deviceDisabled } = useDevice();
     const { textSize } = useUiSize();
@@ -40,6 +40,7 @@ export const ActiveToggleButton = ({
             color={active ? activeColor : inactiveColor}
             onClick={onClick}
             disabled={disabled}
+            {...rest}
         >
             <Text size={size}>
                 { label }

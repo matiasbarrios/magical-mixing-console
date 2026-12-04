@@ -6,7 +6,7 @@ const values = {};
 const sent = [];
 
 const t = to({
-    read: address => values[address],
+    read: (address, translate) => (translate && values[address] !== undefined ? translate(values[address]) : values[address]),
     // Answers at once with what is stored, the way the controller does for a known address
     get: (address, callback) => {
         if (callback) callback(values[address]);
@@ -173,7 +173,7 @@ describe('x32 bus send addresses', () => {
 
 describe('x32 bus send pan and tap', () => {
     it('keeps the pan and the tap on the odd half of the destination pair', () => {
-        values['/config/buslink/1-2'] = true;
+        values['/config/buslink/1-2'] = 1;
         expect(asked(t.pan, CHANNEL_ONE, MIX_BUS_ONE)).toBe(true);
         expect(asked(t.tap, CHANNEL_ONE, MIX_BUS_ONE)).toBe(true);
         expect(asked(t.pan, CHANNEL_ONE, MIX_BUS_TWO)).toBe(false);
@@ -186,7 +186,7 @@ describe('x32 bus send pan and tap', () => {
         expect(asked(t.pan.isBusPan, CHANNEL_ONE, MIX_BUS_ONE)).toBe(false);
         expect(asked(t.tap, CHANNEL_ONE, MIX_BUS_ONE)).toBe(true);
         expect(asked(t.pan, MIX_BUS_ONE, MATRIX_THREE)).toBe(false);
-        values['/config/mtxlink/3-4'] = true;
+        values['/config/mtxlink/3-4'] = 1;
         expect(asked(t.pan, MIX_BUS_ONE, MATRIX_THREE)).toBe(true);
         expect(asked(t.pan, CHANNEL_ONE, MAIN_STEREO)).toBe(true);
     });
@@ -206,7 +206,7 @@ describe('x32 bus send pan and tap', () => {
     // The protocol reference starts the Effect buses' pan and tap at the third destination;
     // the emulator answers both on the first, like every other source.
     it('keeps the pan and the six taps of an Effect bus on the first pair too', () => {
-        values['/config/buslink/1-2'] = true;
+        values['/config/buslink/1-2'] = 1;
         expect(asked(t.pan, FX_RETURN_ONE, MIX_BUS_ONE)).toBe(true);
         expect(t.tap.options(FX_RETURN_ONE, MIX_BUS_ONE)).toHaveLength(6);
         values['/fxrtn/01/mix/01/type'] = 5;
@@ -219,8 +219,8 @@ describe('x32 bus send pan and tap', () => {
         values['/ch/01/mix/01/type'] = 5;
         expect(t.level.isBusLevel.read(CHANNEL_ONE, MIX_BUS_ONE)).toBe(true);
 
-        values['/ch/01/mix/fader'] = -6;
-        values['/ch/01/mix/01/level'] = -20;
+        values['/ch/01/mix/fader'] = 0.6;
+        values['/ch/01/mix/01/level'] = 0.25;
         expect(t.level.read(CHANNEL_ONE, MIX_BUS_ONE)).toBe(-6);
         t.level.set(CHANNEL_ONE, MIX_BUS_ONE, 0);
         expect(sent[0][0]).toBe('/ch/01/mix/fader');
@@ -234,11 +234,11 @@ describe('x32 bus send pan and tap', () => {
 
     it('reads the source pan once the send is told to follow it', () => {
         expect(t.pan.isBusPan.read(CHANNEL_ONE, MIX_BUS_ONE)).toBe(false);
-        values['/ch/01/mix/01/panFollow'] = true;
+        values['/ch/01/mix/01/panFollow'] = 1;
         expect(t.pan.isBusPan.read(CHANNEL_ONE, MIX_BUS_ONE)).toBe(true);
 
-        values['/ch/01/mix/pan'] = -50;
-        values['/ch/01/mix/01/pan'] = 25;
+        values['/ch/01/mix/pan'] = 0.25;
+        values['/ch/01/mix/01/pan'] = 0.625;
         expect(t.pan.read(CHANNEL_ONE, MIX_BUS_ONE)).toBe(-50);
         t.pan.set(CHANNEL_ONE, MIX_BUS_ONE, 0);
         expect(sent[0][0]).toBe('/ch/01/mix/pan');
@@ -274,7 +274,7 @@ describe('x32 bus send into the monitor', () => {
 
     it('reads and writes the source fader', () => {
         values['/config/solo/chmode'] = 1;
-        values['/ch/01/mix/fader'] = -6;
+        values['/ch/01/mix/fader'] = 0.6;
         expect(t.level.isBusLevel.read(CHANNEL_ONE, MONITOR)).toBe(true);
         expect(t.level.read(CHANNEL_ONE, MONITOR)).toBe(-6);
         t.level.set(CHANNEL_ONE, MONITOR, 0);

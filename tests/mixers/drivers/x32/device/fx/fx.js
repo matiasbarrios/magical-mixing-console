@@ -6,7 +6,7 @@ const wire = {};
 const sent = [];
 
 const fx = fxFeature({
-    read: address => wire[address],
+    read: (address, translate) => (translate && wire[address] !== undefined ? translate(wire[address]) : wire[address]),
     get: (address, c) => {
         if (wire[address] !== undefined) c(wire[address]);
         return () => {};

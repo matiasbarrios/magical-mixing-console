@@ -32,8 +32,8 @@ describe('x32 automix', () => {
         feature.on.set(1, true);
         feature.on.set(2, false);
         expect(sent).toEqual([
-            ['/config/amenable/X', 1],
-            ['/config/amenable/Y', 0],
+            ['/config/amixenable/X', 1],
+            ['/config/amixenable/Y', 0],
         ]);
     });
 });

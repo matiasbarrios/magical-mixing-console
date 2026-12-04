@@ -12,6 +12,7 @@ describe('x32 configuration', () => {
     const stored = {};
     const feature = configuration({
         read: address => stored[address],
+        readFresh: address => stored[address],
         get: (address, callback, translate) => {
             callback(translate ? translate(stored[address]) : stored[address]);
             return () => {};

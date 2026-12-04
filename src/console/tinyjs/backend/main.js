@@ -23,9 +23,9 @@ import {
 // Constants
 // Page box at iPhone width. Default matches tinyjs.json "size".
 const SHORTS_SIZE = [393, 699];
-const POST_SIZE = [393, 491];
+const SQUARE_SIZE = [393, 393];
 const DEFAULT_SIZE = [1050, 680];
-const double = ([width, height]) => [width * 2, height * 2];
+const scale = (factor, [width, height]) => [Math.round(width * factor), Math.round(height * factor)];
 
 
 // Variables
@@ -86,6 +86,22 @@ const windowResize = (app, [width, height]) => {
 };
 
 
+// The save panel fades out after it returns; capturing at once catches it.
+const SAVE_PANEL_FADE_MS = 300;
+
+// macOS only. Window x/y is the frame's top-left; the page sits below the title bar.
+const screenshotSave = async (app) => {
+    const path = await app.dialog.saveFile({ types: ['png'], name: 'mmc' });
+    if (!path) return;
+    const { x, y, width, height, outer } = await app.window('main').getState();
+    const top = y + outer.height - height;
+    await new Promise(resolve => setTimeout(resolve, SAVE_PANEL_FADE_MS));
+    const capture = tjs.spawn(['screencapture', '-x', '-R', `${x},${top},${width},${height}`, path]);
+    const { exit_status: status } = await capture.wait();
+    if (status !== 0) console.log(`screencapture exited with ${status}`);
+};
+
+
 // Exported
 export const api = {
     'mmc.devLog': handler((level, text) => {
@@ -136,17 +152,17 @@ export const init = (app) => {
         title: 'Developer',
         items: [
             { id: 'window-shorts', label: 'Shorts (9:16)' },
-            { id: 'window-post', label: 'Post (4:5)' },
-            { id: 'window-post-x2', label: 'Post ×2 (4:5)' },
+            { id: 'window-square-x1-5', label: 'Post ×1.5 (1:1)' },
             { id: 'window-default', label: 'Default size' },
+            { id: 'window-screenshot', label: 'Screenshot…' },
         ],
     }]);
 };
 
 
-export const onMenu = (id, app) => {
+export const onMenu = async (id, app) => {
     if (id === 'window-shorts') windowResize(app, SHORTS_SIZE);
-    if (id === 'window-post') windowResize(app, POST_SIZE);
-    if (id === 'window-post-x2') windowResize(app, double(POST_SIZE));
+    if (id === 'window-square-x1-5') windowResize(app, scale(1.5, SQUARE_SIZE));
     if (id === 'window-default') windowResize(app, DEFAULT_SIZE);
+    if (id === 'window-screenshot') await screenshotSave(app);
 };

@@ -7,10 +7,13 @@ const sent = [];
 
 const s = show({
     read: address => values[address],
+    readFresh: address => values[address],
     get: () => () => {},
     set: (address, value, translate) => {
         if (!address) return;
-        sent.push([address, translate ? translate(value) : value]);
+        const next = translate ? translate(value) : value;
+        if (next === undefined) return;
+        sent.push([address, next]);
     },
 });
 
@@ -124,6 +127,9 @@ describe('x32 show scope', () => {
         const matrixOne = scopeOf('lrmtxdca', 0);
         const effectEight = scopeOf('effects', 7);
         const mixSendSixteen = scopeOf('mxsends', 15);
+        values[`${SHOW}/lrmtxdca`] = 0;
+        values[`${SHOW}/effects`] = 0;
+        values[`${SHOW}/mxsends`] = 0;
 
         s.scope.on.set(matrixOne, false);
         s.scope.on.set(effectEight, false);
@@ -134,6 +140,12 @@ describe('x32 show scope', () => {
             [`${SHOW}/effects`, 1 << 7],
             [`${SHOW}/mxsends`, 1 << 15],
         ]);
+    });
+
+    it('writes nothing while the desk has not answered', () => {
+        sent.length = 0;
+        s.scope.on.set(scopeOf('console', 0), true);
+        expect(sent).toEqual([]);
     });
 
     it('answers nothing for a switch it does not have', () => {

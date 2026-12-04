@@ -12,6 +12,7 @@ import {
     useBusCompressorSidechainSource,
     useBusCompressorSidechainType,
 } from '@magical-mixing/mixers-react';
+import { sidechainSourceFind } from '../../../helpers/sidechainSource';
 import { kickBusIdToSidechainSourceName } from './kickBassSidechain';
 import {
     VOCAL_DUCK_FILTER_TYPE,
@@ -54,7 +55,7 @@ const applyVocalSidechainOnly = ({
         sidechainFrequency.set(VOCAL_DUCK_FREQUENCY);
     }
     if (sidechainSource.has) {
-        const o = sidechainSource.options.find(a => a.name === sourceName);
+        const o = sidechainSourceFind(sidechainSource.options, sourceName);
         if (o) sidechainSource.set(o.id);
     }
 };

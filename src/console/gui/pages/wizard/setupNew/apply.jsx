@@ -47,6 +47,7 @@ import { useLanguage } from '../../../components/language';
 import { useFallbackBusIcon, useFallbackBusColor } from '../../../components/fallback';
 import { useVault } from '../../../components/vault';
 import { useEqualizerPresetHooks } from '../../bus/view/equalizer/presets';
+import { sidechainSourceFind } from '../../../helpers/sidechainSource';
 import {
     isKickSidechainSourceValid,
     KICK_SIDECHAIN_FILTER_TYPE,
@@ -122,7 +123,7 @@ const useCompressorPresetApply = (busId) => {
             sidechainFrequency.set(c.sidechainFrequency);
         }
         if (sidechainSource.has && c.sidechainSource !== undefined) {
-            const o = sidechainSource.options.find(a => a.name === c.sidechainSource);
+            const o = sidechainSourceFind(sidechainSource.options, c.sidechainSource);
             if (o) sidechainSource.set(o.id);
         }
     }, [knee, mode, ratio, threshold, gain, determination, mix, automatic, envelope,
@@ -161,7 +162,7 @@ const useGatePresetApply = (busId) => {
             sidechainFrequency.set(c.sidechainFrequency);
         }
         if (sidechainSource.has && c.sidechainSource !== undefined) {
-            const o = sidechainSource.options.find(a => a.name === c.sidechainSource);
+            const o = sidechainSourceFind(sidechainSource.options, c.sidechainSource);
             if (o) sidechainSource.set(o.id);
         }
     }, [mode, range, threshold, attack, hold, release,
@@ -198,7 +199,7 @@ const useKickBassSidechainApply = (busId) => {
             sidechainFrequency.set(KICK_SIDECHAIN_FREQUENCY);
         }
         if (sidechainSource.has) {
-            const o = sidechainSource.options.find(a => a.name === sourceName);
+            const o = sidechainSourceFind(sidechainSource.options, sourceName);
             if (o) sidechainSource.set(o.id);
         }
     }, [mode, ratio, sidechainFrequency, sidechainOn, sidechainSource, sidechainType]);
