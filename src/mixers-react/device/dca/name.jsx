@@ -11,7 +11,9 @@ export const useDcaName = (dcaId) => {
 
     const [has, value, set] = useHasGetSet(name, dcaId);
 
-    return { has, value, set };
+    return {
+        has, value, set, maxLength: name.maxLength,
+    };
 };
 
 

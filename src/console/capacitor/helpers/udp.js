@@ -3,7 +3,8 @@ import { UdpSocket } from 'capacitor-udp-socket';
 
 
 // Variables
-let onUDPErrorCallback = null;
+const errorListeners = new Set();
+let broadcastUnavailableReported = false;
 
 
 // Internal
@@ -40,6 +41,14 @@ const isBenignUdpReceiveError = (text) => {
 };
 
 
+const reportBroadcastUnavailable = (error) => {
+    console.warn(`UDP broadcast not available: ${error?.message ?? error}`);
+    if (broadcastUnavailableReported || !errorListeners.size) return;
+    broadcastUnavailableReported = true;
+    errorListeners.forEach(l => l('UDP broadcast is not available'));
+};
+
+
 // Exported
 export const udpSocketOpen = async (bindAddress, port, enableBroadcast = false) => {
     const { socketId } = await UdpSocket.create({ properties: { name: 'MMCUDP', bufferSize: 2048 } });
@@ -48,8 +57,13 @@ export const udpSocketOpen = async (bindAddress, port, enableBroadcast = false) 
     const addressFinal = bindAddress === '127.0.0.1' ? bindAddress : (bindAddress || '0.0.0.0');
     const portFinal = parsePort(port) || 0;
     await UdpSocket.bind({ socketId, address: addressFinal, port: portFinal });
-    if (enableBroadcast || !portFinal) {
-        await UdpSocket.setBroadcast({ socketId, enabled: true });
+    // iOS rejects SO_BROADCAST without the multicast entitlement. Unicast still works.
+    if (enableBroadcast) {
+        try {
+            await UdpSocket.setBroadcast({ socketId, enabled: true });
+        } catch (error) {
+            reportBroadcastUnavailable(error);
+        }
     }
 
     return socketId;
@@ -84,7 +98,7 @@ export const onUDPMessageReceived = (callback, socketId) => {
     const onError = (event) => {
         const errorText = event.error ?? event.message;
         if (isBenignUdpReceiveError(errorText)) return;
-        if (onUDPErrorCallback) onUDPErrorCallback(errorText);
+        errorListeners.forEach(l => l(errorText));
     };
 
     let receiveHandler = null;
@@ -105,5 +119,8 @@ export const onUDPMessageReceived = (callback, socketId) => {
 
 
 export const onUDPError = (callback) => {
-    onUDPErrorCallback = callback;
+    errorListeners.add(callback);
+    return () => {
+        errorListeners.delete(callback);
+    };
 };

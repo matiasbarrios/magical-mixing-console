@@ -6,7 +6,7 @@ import {
     useConfigurationOption, useConfigurationOptions, useDevice,
 } from '@magical-mixing/mixers-react';
 import {
-    Button, Flex, IconButton, Text, TextField,
+    Box, Button, Flex, IconButton, Separator, Text, TextField,
 } from '@radix-ui/themes';
 import { EyeClosedIcon, EyeOpenIcon } from '@radix-ui/react-icons';
 import { ICON_STYLE } from '../../../helpers/values';
@@ -16,12 +16,92 @@ import {
     Label, LabelControlTable, LABEL_CONTROL_CLASS, LABEL_WIDTH,
 } from '../../../components/base/labelControlTable';
 import { DropdownSelect } from '../../../components/base/dropdownSelect';
+import { MeterSlider } from '../../../components/base/meterSlider';
+import DecimalInput from '../../../components/base/decimalInput';
 import TextFieldErasable from '../../../components/base/textFieldErasable';
 import { useLanguage } from '../../../components/language';
+import { BusIconNameLabeled } from '../../bus/view/name';
 import { useUnsavedValues, useValueOrFunction } from './unsavedContext';
 
 
+// Constants
+const SLIDER_STEPS_MAXIMUM = 200;
+
+
 // Internal
+const isBounded = (minimum, maximum) => minimum !== undefined && maximum !== undefined;
+
+const numberIsSlider = ({ minimum, maximum, step }) => isBounded(minimum, maximum)
+    && (!step || (maximum - minimum) / step <= SLIDER_STEPS_MAXIMUM);
+
+const numberDecimals = (step) => {
+    if (!step) return 1;
+    const [, decimals = ''] = step.toString().split('.');
+    return Math.min(decimals.length, 2);
+};
+
+// Range and step are the device's, so whatever reaches it is put back on them first.
+const numberFit = ({ minimum, maximum, step }) => (v) => {
+    let fitted = v;
+    if (step) {
+        const origin = minimum ?? 0;
+        fitted = origin + Math.round((fitted - origin) / step) * step;
+        fitted = Number(fitted.toFixed(numberDecimals(step)));
+    }
+    if (minimum !== undefined) fitted = Math.max(fitted, minimum);
+    if (maximum !== undefined) fitted = Math.min(fitted, maximum);
+    return fitted;
+};
+
+
+const OptionNumberSlider = ({
+    value, onChange, disabled, name, minimum, maximum, step, unit,
+}) => {
+    const { t } = useLanguage();
+
+    const fit = useMemo(() => numberFit({ minimum, maximum, step }), [minimum, maximum, step]);
+    const valueToDecimal = useCallback(v => (v - minimum) / (maximum - minimum), [minimum, maximum]);
+    const decimalToValue = useCallback(d => fit(minimum + d * (maximum - minimum)),
+        [fit, minimum, maximum]);
+
+    return (
+        <MeterSlider
+            value={value}
+            set={onChange}
+            minimum={minimum}
+            maximum={maximum}
+            valueToDecimal={valueToDecimal}
+            decimalToValue={decimalToValue}
+            decimalsToShow={numberDecimals(step)}
+            label={unit}
+            ariaLabel={t(name)}
+            disabled={disabled}
+            valueShowAlways
+        />
+    );
+};
+
+
+const OptionNumberInput = ({
+    value, onChange, minimum, step, unit,
+}) => {
+    const { textSize } = useUiSize();
+    return (
+        <Flex align="center" gapX="2" width="100%" maxWidth="16rem">
+            <Box flexGrow="1">
+                <DecimalInput
+                    value={value}
+                    set={onChange}
+                    decimalsLimit={numberDecimals(step)}
+                    allowNegativeValue={minimum === undefined || minimum < 0}
+                />
+            </Box>
+            {!!unit && <Text size={textSize} color="gray">{ unit }</Text>}
+        </Flex>
+    );
+};
+
+
 const OptionInputPassword = ({ value, onChange, disabled }) => {
     const [show, setShow] = useState(false);
     const toggleShow = useCallback(() => { setShow(!show); }, [show]);
@@ -47,21 +127,41 @@ const OptionInputPassword = ({ value, onChange, disabled }) => {
 };
 
 
+// An option that names a bus is drawn as that bus, the way every other bus picker draws it
+const SelectOptionLabel = ({ option, size, color }) => {
+    const { t } = useLanguage();
+    if (option.busId === undefined) {
+        return <Text size={size} color={color} wrap="nowrap">{ t(option.name) }</Text>;
+    }
+    return (
+        <Flex align="center" gapX="2" minWidth="0">
+            <BusIconNameLabeled busId={option.busId} size={size} />
+            {!!option.side && (
+                <>
+                    <Separator orientation="vertical" size="1" />
+                    <Text size={size} color="gray" wrap="nowrap">{ t(option.side) }</Text>
+                </>
+            )}
+        </Flex>
+    );
+};
+
+
 const ConfigurationSelect = ({
     value, options, onChange, disabled,
 }) => {
-    const { t } = useLanguage();
     const { textSize } = useUiSize();
 
     const selectedOption = useMemo(() => options.find(o => o.value === value), [options, value]);
 
-    const displayValue = useMemo(() => (selectedOption ? t(selectedOption.name) : ''),
-        [selectedOption, t]);
+    const displayValue = useMemo(() => (selectedOption
+        ? <SelectOptionLabel option={selectedOption} size="1" />
+        : null), [selectedOption]);
 
     if (disabled) {
         return (
             <Button size={textSize} variant="soft" color="gray" disabled>
-                <Text size="1" wrap="nowrap">{ displayValue }</Text>
+                { displayValue }
             </Button>
         );
     }
@@ -69,12 +169,12 @@ const ConfigurationSelect = ({
     return (
         <DropdownSelect.Root set={onChange}>
             <DropdownSelect.Trigger square size={textSize} variant="soft" color="gray">
-                <Text size="1" wrap="nowrap">{ displayValue }</Text>
+                { displayValue }
             </DropdownSelect.Trigger>
             <DropdownSelect.Content>
                 {options.map(o => (
                     <DropdownSelect.Option key={o.value} selected={value === o.value} id={o.value}>
-                        <Text size="2" color="gray" wrap="nowrap">{ t(o.name) }</Text>
+                        <SelectOptionLabel option={o} size="2" color="gray" />
                     </DropdownSelect.Option>
                 ))}
             </DropdownSelect.Content>
@@ -86,7 +186,9 @@ const ConfigurationSelect = ({
 const OptionInput = ({
     optionId, value, onChange, onTransform,
 }) => {
-    const { type, options } = useConfigurationOption(optionId);
+    const {
+        type, options, name, minimum, maximum, step, unit,
+    } = useConfigurationOption(optionId);
     const { disabled } = useDevice();
 
     const valueToggle = useCallback(() => onChange(!value), [onChange, value]);
@@ -121,6 +223,31 @@ const OptionInput = ({
     if (type === 'boolean') {
         return <ActiveToggleButton active={value} onClick={valueToggle} disabled={disabled} />;
     }
+    if (type === 'number' && numberIsSlider({ minimum, maximum, step })) {
+        return (
+            <OptionNumberSlider
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                name={name}
+                minimum={minimum}
+                maximum={maximum}
+                step={step}
+                unit={unit}
+            />
+        );
+    }
+    if (type === 'number') {
+        return (
+            <OptionNumberInput
+                value={value}
+                onChange={onChange}
+                minimum={minimum}
+                step={step}
+                unit={unit}
+            />
+        );
+    }
     return null;
 };
 
@@ -129,7 +256,7 @@ const OptionValue = ({ optionId }) => {
     const { t } = useLanguage();
     const { textSize } = useUiSize();
     const {
-        type, options, minLength, maxLength, isValid, value, set,
+        type, options, minLength, maxLength, minimum, maximum, step, isValid, value, set,
     } = useConfigurationOption(optionId);
     const {
         getUnsavedValue, setUnsavedValue, subscribeForSaving, setSavedValue,
@@ -172,9 +299,17 @@ const OptionValue = ({ optionId }) => {
             finalValue = validateValue(finalValue);
         }
 
+        if (type === 'number') {
+            const outside = (minimum !== undefined && finalValue < minimum)
+                || (maximum !== undefined && finalValue > maximum);
+            setWarning(outside
+                ? `${t('Value has to be between')} ${minimum} ${t('and')} ${maximum}`
+                : null);
+        }
+
         setTempValue(finalValue);
         setUnsavedValue(optionId, finalValue);
-    }, [parseToInt, type, validateValue, setUnsavedValue, optionId]);
+    }, [parseToInt, type, validateValue, setUnsavedValue, optionId, minimum, maximum, t]);
 
     const onTransform = useCallback(v => validateValue(v), [validateValue]);
 
@@ -189,7 +324,13 @@ const OptionValue = ({ optionId }) => {
         setUnsavedValue(optionId, undefined);
     }, [value, optionId, getUnsavedValue, setUnsavedValue, setSavedValue]);
 
-    useEffect(() => subscribeForSaving(optionId, set), [set, subscribeForSaving, optionId]);
+    // A typed number can sit outside the range while it is being written, so it is put back
+    // on the range only when it is saved.
+    const save = useMemo(() => (type === 'number'
+        ? v => set(numberFit({ minimum, maximum, step })(v))
+        : set), [type, set, minimum, maximum, step]);
+
+    useEffect(() => subscribeForSaving(optionId, save), [save, subscribeForSaving, optionId]);
 
     return (
         <Flex direction="column" gapY="2" align="end" width="100%" minWidth="0">

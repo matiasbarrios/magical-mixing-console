@@ -64,6 +64,10 @@ export const guiConfig = ({ outDir, port, capacitor = false }) => defineConfig({
         emptyOutDir: true,
         sourcemap: false,
         minify: isProd ? 'esbuild' : false,
-        assetsInlineLimit: 1000 * 1024,
+        // No asset is inlined. As base64 the device images more than doubled the
+        // JS bundle, and nothing downstream needs them inside it: tinyjs copies the
+        // build folder whole (and embeds it in the binary on Linux), the Windows
+        // installer recurses into it, and `cap sync` copies the whole webDir.
+        assetsInlineLimit: 0,
     },
 });

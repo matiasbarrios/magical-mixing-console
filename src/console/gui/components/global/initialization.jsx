@@ -11,10 +11,8 @@ import { settingsSetProvider } from './settings';
 export default ({ children }) => {
     const [initialized, setInitialized] = useState(false);
 
-    // On load
     useEffect(() => {
         const initialization = async () => {
-            // Initialize components
             await platformLoad();
             const platform = platformGet();
             const osLanguage = await platform.getOSLanguage();
@@ -41,7 +39,10 @@ export default ({ children }) => {
                 udpSocketClose: platform.udpSocketClose,
                 udpMessageSend: platform.udpMessageSend,
                 onUDPMessageReceived: platform.onUDPMessageReceived,
-                cacheMaxEntries: 1024,
+                onUDPError: platform.onUDPError,
+                cacheMaxEntries: 20000,
+                cacheLoad: platform.cacheLoad,
+                cacheSave: platform.cacheSave,
             });
 
             setInitialized(true);
@@ -49,7 +50,6 @@ export default ({ children }) => {
         initialization();
     }, []);
 
-    // It initialized, render the app
     if (!initialized) return null;
     return children;
 };

@@ -6,6 +6,7 @@ import { useSettings } from '../global/settings';
 import {
     HOTKEY_ACTIONS, getDefaultBindings,
 } from '../../helpers/hotkeys/actions';
+import { BUS_VIEW_TAB_ACTION_RENAMES } from '../../helpers/hotkeys/busViewTabs';
 
 
 // Variables
@@ -18,7 +19,7 @@ const mergeBindings = (stored) => {
     if (!stored || typeof stored !== 'object') return merged;
 
     Object.keys(HOTKEY_ACTIONS).forEach((id) => {
-        const binding = stored[id];
+        const binding = stored[id] ?? stored[BUS_VIEW_TAB_ACTION_RENAMES[id]];
         if (!binding?.key) return;
         merged[id] = {
             key: binding.key,

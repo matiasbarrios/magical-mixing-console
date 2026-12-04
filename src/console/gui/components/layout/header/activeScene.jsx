@@ -8,8 +8,8 @@ import {
 } from '@magical-mixing/mixers-react';
 import { useActiveDeviceScene } from '../../activeScene';
 import { useLanguage } from '../../language';
-import { useSceneFinalName } from '../../../pages/scene/view/name';
-import Edit from '../../../pages/scene/view/edit';
+import { useSceneFinalName } from '../../../pages/scene/name';
+import Edit from '../../../pages/scene/edit';
 import { DropdownMenuTrigger } from '../../base/dropdownMenuTrigger';
 import { DropdownMenuContent } from '../../base/dropdownMenuContent';
 

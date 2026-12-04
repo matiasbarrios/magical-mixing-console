@@ -23,20 +23,16 @@ const pointDragged = (
 ) => {
     const isGainZero = gainAlwaysZero(parameter.type);
 
-    // Ids
     const pointId = getPointId(parameter.parameterId);
 
-    // Data
     const {
         pointsContainer, xScale, yScaleLeft, dbRange,
     } = chart;
     let { x, y } = event;
 
-    // Calculate values
     let frequency = xScale.invert(event.x);
     let gain = isGainZero ? 0 : yScaleLeft.invert(event.y);
 
-    // Ignore out of range values
     const frequencyMinimum = parameter.frequencyMinimum || FREQUENCY_MIN;
     const frequencyMaximum = parameter.frequencyMaximum || FREQUENCY_MAX;
     if (frequency < frequencyMinimum) {
@@ -55,14 +51,12 @@ const pointDragged = (
         y = yScaleLeft(gain);
     }
 
-    // Move the point
     d.x = x;
     d.y = y;
     pointsContainer.selectAll(`#${pointId}`)
         .attr('cx', x)
         .attr('cy', y);
 
-    // Notify it
     parameter.frequency = frequency;
     parameter.gain = gain;
     onFrequencyGainChanged(parameter, { x, y });
@@ -107,28 +101,23 @@ const createParameter = (chart, parameter, onFrequencyGainChanged) => {
         xScale, yScaleLeft, areaFade, lineCurve,
     } = chart;
 
-    // Ids
     const lineId = getLineId(parameter.parameterId);
     const areaId = getAreaId(parameter.parameterId);
     const pointId = getPointId(parameter.parameterId);
 
-    // Points
     const points = getPoints(chart, parameter);
 
-    // Build the function for creating the line
     parameter.line = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]))
         .curve(lineCurve);
 
-    // Build the function for creating the area
     parameter.area = area()
         .x(d => xScale(d[0]))
         .y0(Math.round(chart.zeroLineY))
         .y1(d => yScaleLeft(d[1]))
         .curve(lineCurve);
 
-    // Creating the line
     linesContainer.selectAll(`#${lineId}`)
         .data([points])
         .enter()
@@ -140,7 +129,6 @@ const createParameter = (chart, parameter, onFrequencyGainChanged) => {
         .attr('stroke-width', 2)
         .attr('d', parameter.line);
 
-    // Creating the area
     const areaPath = areasContainer.selectAll(`#${areaId}`)
         .data([points])
         .enter()
@@ -157,7 +145,6 @@ const createParameter = (chart, parameter, onFrequencyGainChanged) => {
         .attr('stroke-width', 0)
         .attr('d', parameter.area);
 
-    // Creating the dot
     const notPrepared = [parameter.frequency, parameter.gain].includes(undefined);
     const dotCircle = pointsContainer.selectAll(`#${pointId}`)
         .data([notPrepared ? [FREQUENCY_MIN, 0] : [parameter.frequency, parameter.gain]])
@@ -179,7 +166,6 @@ const createParameter = (chart, parameter, onFrequencyGainChanged) => {
             });
         });
 
-    // Making it draggable
     const pointCircle = pointsContainer.select(`#${pointId}`);
     pointCircle.call(drag().on('start', (event) => {
         if (!chart.editable || !parameter.on) return;
@@ -189,26 +175,21 @@ const createParameter = (chart, parameter, onFrequencyGainChanged) => {
         areaPath.transition(areaFade).attr('fill-opacity', 0.05);
     }));
 
-    // Flag it
     parameter.created = true;
 };
 
 
 export const updateParameter = (chart, parameter) => {
-    // Get the line and area
     const {
         linesContainer, areasContainer, pointsContainer, xScale, yScaleLeft,
     } = chart;
 
-    // Ids
     const lineId = getLineId(parameter.parameterId);
     const areaId = getAreaId(parameter.parameterId);
     const pointId = getPointId(parameter.parameterId);
 
-    // Get the new points
     const points = getPoints(chart, parameter);
 
-    // Assign the new data, apply the draw function
     linesContainer.selectAll(`#${lineId}`)
         .data([points])
         .attr('d', parameter.line);
@@ -223,7 +204,6 @@ export const updateParameter = (chart, parameter) => {
         .attr('cy', d => yScaleLeft(d[1]))
         .attr('r', notPrepared ? 0 : 5);
 
-    // On/off
     pointsContainer.selectAll(`#${pointId}`).attr('opacity', !parameter.on ? 0.5 : 1);
     linesContainer.selectAll(`#${lineId}`).attr('opacity', !parameter.on ? 0.5 : 1);
     areasContainer.selectAll(`#${areaId}`).attr('opacity', !parameter.on ? 0.5 : 1);

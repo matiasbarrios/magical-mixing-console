@@ -93,6 +93,9 @@ export default ({
                                 <DropdownMenu.Item onSelect={() => onRunDemo('xr12')}>
                                     { t('Run XR12 demo') }
                                 </DropdownMenu.Item>
+                                <DropdownMenu.Item onSelect={() => onRunDemo('x32')}>
+                                    { t('Run X32 demo') }
+                                </DropdownMenu.Item>
                             </>
                         )}
                     </DropdownMenuContent>

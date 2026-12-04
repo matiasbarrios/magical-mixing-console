@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
     useBusFx, useBusFxId, useDevice, useBusFxGain,
-    useBusFxOn, useFxInsertHas, useFxInsertOn,
+    useBusFxOn, useFxFeed,
 } from '@magical-mixing/mixers-react';
 import {
     Dialog, Flex, Text,
@@ -24,6 +24,8 @@ import Link from '../../../components/base/link';
 import { ActiveToggleButton } from '../../../components/base/activeToggleButton';
 import Parameters from '../../fx/view/parameters';
 import Type from '../../fx/view/type';
+import Feed, { fxFeedNote } from '../../fx/view/feed';
+import Mode from '../../fx/view/mode';
 
 
 // Internal
@@ -93,14 +95,12 @@ const Gain = ({ busId }) => {
 const useFxDisplayName = (fxId) => {
     const { t } = useLanguage();
     const { name } = useFxNameTranslated(fxId);
-    const { has: insertHas } = useFxInsertHas(fxId);
-    const { has, value } = useFxInsertOn(fxId);
+    const feed = useFxFeed(fxId);
 
     return useMemo(() => {
-        if (!insertHas) return name;
-        const isInserted = !has || value;
-        return `${name}${isInserted ? ` | ${t('Insert mode')}` : ''}`;
-    }, [insertHas, name, has, value, t]);
+        const note = fxFeedNote(feed);
+        return note ? `${name} | ${t(note)}` : name;
+    }, [feed, name, t]);
 };
 
 
@@ -250,6 +250,18 @@ const FxType = ({ busId }) => {
 };
 
 
+const ResultIfHas = ({ busId }) => {
+    const { has, value } = useBusFxId(busId);
+    if (!has || value === undefined || value === null) return null;
+    return (
+        <>
+            <Mode fxId={value} readOnly />
+            <Feed fxId={value} />
+        </>
+    );
+};
+
+
 const ParametersIFHas = ({ busId }) => {
     const { has, value } = useBusFxId(busId);
     if (!has || value === undefined || value === null) return null;
@@ -268,6 +280,7 @@ export default ({ busId }) => {
             <Gain busId={busId} />
             <StatusRow busId={busId} />
             <EffectRow busId={busId} />
+            <ResultIfHas busId={busId} />
             <FxType busId={busId} />
             <ParametersIFHas busId={busId} />
         </LabelControlTable.List>

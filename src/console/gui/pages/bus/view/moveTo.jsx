@@ -16,12 +16,9 @@ import {
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../components/language';
 import { DropdownSelect } from '../../../components/base/dropdownSelect';
-import {
-    Label, LabelControlTable, LABEL_WIDTH,
-} from '../../../components/base/labelControlTable';
 import { FallbackContext } from '../../../components/fallback/context';
 import { useUiSize } from '../../../components/theme';
-import { formatBusIdentifierShort } from './name';
+import { useVocabulary } from '../../../components/language/vocabulary';
 
 
 // Constants
@@ -29,84 +26,156 @@ const MOVE_DESCRIPTION = 'Overwrites the destination channel and restores this o
 
 const MOVE_DESCRIPTION_BUS = 'Overwrites the destination bus, including who sends to it, and restores this one. Outputs stay.';
 
+const COPY_DESCRIPTION = 'Overwrites the destination channel with this one. Its input assignment, outputs and insert stay. Gain and phantom are copied to its input.';
+
+const COPY_DESCRIPTION_BUS = 'Overwrites the destination bus with this one, including who sends to it. Its outputs stay.';
+
 const READ_FAILED = 'Could not read this channel. Nothing was changed.';
 
 const READ_FAILED_BUS = 'Could not read this bus. Nothing was changed.';
 
 const PREAMP_FAILED = 'The destination input cannot take this channel\'s gain and phantom. Nothing was changed.';
 
+const UNLINK = 'Unlink to move or copy';
+
 const MOVABLE_TYPES = ['channel', 'secondary'];
+
+const MODES = {
+    move: {
+        label: 'Move to',
+        busy: 'Moving...',
+        description: MOVE_DESCRIPTION,
+        descriptionBus: MOVE_DESCRIPTION_BUS,
+        accept: 'Move channel',
+        acceptBus: 'Move bus',
+    },
+    copy: {
+        label: 'Copy to',
+        busy: 'Copying...',
+        description: COPY_DESCRIPTION,
+        descriptionBus: COPY_DESCRIPTION_BUS,
+        accept: 'Copy channel',
+        acceptBus: 'Copy bus',
+    },
+};
 
 
 // Internal
 const fallbackKey = busId => `bus-${busId}`;
 
 
-const MoveTargetOption = ({ option }) => {
+const TargetOption = ({ option }) => {
     const { textSize } = useUiSize();
+    const { identifierShort } = useVocabulary();
     const { has, value } = useBusStereoLink(option.id);
     const unavailable = has !== true || value === undefined || !!value;
 
     return (
         <DropdownSelect.Option id={option.id} disabled={unavailable} noWhiteSpace>
             <Text size={textSize}>
-                { formatBusIdentifierShort(option.type, option.number) }
+                { identifierShort(option.type, option.number) }
             </Text>
         </DropdownSelect.Option>
     );
 };
 
 
-// Exported
-const MoveTo = ({ busId, onMoved, onBusy }) => {
+const TargetDropdown = ({
+    mode, targets, busyMode, onPick,
+}) => {
     const { t } = useLanguage();
+    const { textSize } = useUiSize();
+    const { disabled } = useDevice();
+    const { label, busy } = MODES[mode];
+    const set = useCallback(id => onPick(mode, id), [onPick, mode]);
+
+    return (
+        <DropdownSelect.Root set={set}>
+            <DropdownSelect.Trigger
+                square
+                size={textSize}
+                variant="soft"
+                color="gray"
+                disabled={disabled || !!busyMode}
+            >
+                <Text size={textSize}>
+                    { busyMode === mode ? t(busy) : t(label) }
+                </Text>
+            </DropdownSelect.Trigger>
+            <DropdownSelect.Content>
+                <DropdownSelect.Label>{ t(label) }</DropdownSelect.Label>
+                {targets.map(option => (
+                    <TargetOption key={option.id} option={option} />
+                ))}
+            </DropdownSelect.Content>
+        </DropdownSelect.Root>
+    );
+};
+
+
+// Exported
+const MoveTo = ({
+    busId, onDone, onBusy, onError,
+}) => {
+    const { t } = useLanguage();
+    const { identifierShort } = useVocabulary();
     const { textSize } = useUiSize();
     const { disabled } = useDevice();
     const navigate = useNavigate();
     const { get, ofType } = useBusOptions();
     const bus = useMemo(() => get(busId), [get, busId]);
     const { has: stereoHas, value: stereoValue } = useBusStereoLink(busId);
-    const { move } = useBusMove(busId);
+    const { move, copy } = useBusMove(busId);
     const { icons, setIcons, colors, setColors } = useContext(FallbackContext);
 
-    const [pendingId, setPendingId] = useState(null);
-    const [moving, setMoving] = useState(false);
-    const [error, setError] = useState(null);
+    const [pending, setPending] = useState(null);
+    const [busyMode, setBusyMode] = useState(null);
 
     const targets = useMemo(() => {
         if (!bus || !MOVABLE_TYPES.includes(bus.type)) return [];
         return ofType(bus.type).filter(option => option.id !== busId);
     }, [bus, ofType, busId]);
-    const pending = useMemo(() => targets.find(option => option.id === pendingId) || null,
-        [targets, pendingId]);
+    const pendingTarget = useMemo(() => (
+        pending ? targets.find(option => option.id === pending.id) || null : null
+    ), [targets, pending]);
     const isSecondary = bus?.type === 'secondary';
     const sourceLinked = !!(stereoHas && stereoValue);
 
-    const setBusy = useCallback((busy) => {
-        setMoving(busy);
-        if (onBusy) onBusy(busy);
+    const setBusy = useCallback((mode) => {
+        setBusyMode(mode);
+        if (onBusy) onBusy(!!mode);
     }, [onBusy]);
 
-    const onPick = useCallback((id) => {
-        if (moving) return;
-        setError(null);
-        setPendingId(id);
-    }, [moving]);
+    const errorText = useCallback((reason) => {
+        if (reason === BUS_MOVE_PREAMP) return t(PREAMP_FAILED);
+        if (reason === BUS_MOVE_STEREO_LINK) return t(UNLINK);
+        if (reason === BUS_MOVE_CAPTURE_FAILED || reason === BUS_MOVE_NOT_CHANNEL) {
+            return t(isSecondary ? READ_FAILED_BUS : READ_FAILED);
+        }
+        return null;
+    }, [isSecondary, t]);
+
+    const onPick = useCallback((mode, id) => {
+        if (busyMode) return;
+        onError(null);
+        setPending({ mode, id });
+    }, [busyMode, onError]);
 
     const onConfirmOpenChange = useCallback((open) => {
-        if (!open) setPendingId(null);
+        if (!open) setPending(null);
     }, []);
 
     const onAccept = useCallback(async () => {
-        const destId = pendingId;
-        if (destId === null || moving) return;
+        if (!pending || busyMode) return;
+        const { mode, id: destId } = pending;
+        const keepSource = mode === 'copy';
 
-        setError(null);
-        setBusy(true);
+        onError(null);
+        setBusy(mode);
         try {
-            const result = await move(destId);
+            const result = await (keepSource ? copy(destId) : move(destId));
             if (!result.ok) {
-                setError(result.reason);
+                onError(errorText(result.reason));
                 return;
             }
 
@@ -115,97 +184,55 @@ const MoveTo = ({ busId, onMoved, onBusy }) => {
             setIcons({
                 ...icons,
                 [toKey]: icons[fromKey] ?? null,
-                [fromKey]: null,
+                ...(!keepSource && { [fromKey]: null }),
             });
             setColors({
                 ...colors,
                 [toKey]: colors[fromKey] ?? null,
-                [fromKey]: null,
+                ...(!keepSource && { [fromKey]: null }),
             });
-            onMoved();
-            navigate(`/bus/${destId}`);
+            onDone();
+            if (!keepSource) navigate(`/bus/${destId}`);
         } catch (e) {
-            console.error('Channel move', e.message);
-            setError(BUS_MOVE_CAPTURE_FAILED);
+            console.error('Channel transfer', e.message);
+            onError(errorText(BUS_MOVE_CAPTURE_FAILED));
         } finally {
-            setBusy(false);
+            setBusy(null);
         }
     }, [
-        pendingId, moving, setBusy, move, busId, icons, setIcons, colors, setColors,
-        onMoved, navigate,
+        pending, busyMode, onError, setBusy, copy, move, errorText, busId, icons, setIcons,
+        colors, setColors, onDone, navigate,
     ]);
-
-    const errorText = useMemo(() => {
-        if (error === BUS_MOVE_PREAMP) return t(PREAMP_FAILED);
-        if (error === BUS_MOVE_STEREO_LINK) return t('Unlink to move');
-        if (error === BUS_MOVE_CAPTURE_FAILED || error === BUS_MOVE_NOT_CHANNEL) {
-            return t(isSecondary ? READ_FAILED_BUS : READ_FAILED);
-        }
-        return null;
-    }, [error, isSecondary, t]);
 
     if (!bus || !MOVABLE_TYPES.includes(bus.type)) return null;
     if (stereoHas && stereoValue === undefined) return null;
 
-    const pendingLabel = pending
-        ? formatBusIdentifierShort(pending.type, pending.number)
+    if (sourceLinked) {
+        return (
+            <Text size={textSize} color="gray">
+                { t(UNLINK) }
+            </Text>
+        );
+    }
+
+    const pendingMode = MODES[pending?.mode ?? 'move'];
+    const pendingLabel = pendingTarget
+        ? identifierShort(pendingTarget.type, pendingTarget.number)
         : '';
 
     return (
         <>
-            <LabelControlTable.Row>
-                <LabelControlTable.Cell width={LABEL_WIDTH}>
-                    <Label>
-                        { t('Move to') }
-                    </Label>
-                </LabelControlTable.Cell>
-                <LabelControlTable.Cell>
-                    <Flex align="center" justify="end" width="100%" minWidth="0">
-                        {sourceLinked && (
-                            <Text size={textSize} color="gray">
-                                { t('Unlink to move') }
-                            </Text>
-                        )}
-                        {!sourceLinked && (
-                            <DropdownSelect.Root set={onPick}>
-                                <DropdownSelect.Trigger
-                                    square
-                                    size={textSize}
-                                    variant="soft"
-                                    color="gray"
-                                    disabled={disabled || moving}
-                                >
-                                    <Text size={textSize}>
-                                        { moving ? t('Moving...') : t('Move to') }
-                                    </Text>
-                                </DropdownSelect.Trigger>
-                                <DropdownSelect.Content>
-                                    <DropdownSelect.Label>{ t('Move to') }</DropdownSelect.Label>
-                                    {targets.map(option => (
-                                        <MoveTargetOption key={option.id} option={option} />
-                                    ))}
-                                </DropdownSelect.Content>
-                            </DropdownSelect.Root>
-                        )}
-                    </Flex>
-                </LabelControlTable.Cell>
-            </LabelControlTable.Row>
-            {!!errorText && (
-                <LabelControlTable.Row>
-                    <LabelControlTable.Cell colSpan={2}>
-                        <Text size={textSize} color="red">
-                            { errorText }
-                        </Text>
-                    </LabelControlTable.Cell>
-                </LabelControlTable.Row>
-            )}
-            <AlertDialog.Root open={pendingId !== null} onOpenChange={onConfirmOpenChange}>
+            <Flex align="center" gapX="2">
+                <TargetDropdown mode="move" targets={targets} busyMode={busyMode} onPick={onPick} />
+                <TargetDropdown mode="copy" targets={targets} busyMode={busyMode} onPick={onPick} />
+            </Flex>
+            <AlertDialog.Root open={pending !== null} onOpenChange={onConfirmOpenChange}>
                 <AlertDialog.Content maxWidth="450px">
                     <AlertDialog.Title>
-                        { pendingLabel ? `${t('Move to')} ${pendingLabel}?` : t('Move to') }
+                        { pendingLabel ? `${t(pendingMode.label)} ${pendingLabel}?` : t(pendingMode.label) }
                     </AlertDialog.Title>
                     <AlertDialog.Description size={textSize}>
-                        { t(isSecondary ? MOVE_DESCRIPTION_BUS : MOVE_DESCRIPTION) }
+                        { t(isSecondary ? pendingMode.descriptionBus : pendingMode.description) }
                     </AlertDialog.Description>
                     <Flex justify="end" gapX="3" mt="4">
                         <AlertDialog.Cancel>
@@ -219,9 +246,9 @@ const MoveTo = ({ busId, onMoved, onBusy }) => {
                                 variant="soft"
                                 color="red"
                                 onClick={onAccept}
-                                disabled={disabled || moving}
+                                disabled={disabled || !!busyMode}
                             >
-                                { t(isSecondary ? 'Move bus' : 'Move channel') }
+                                { t(isSecondary ? pendingMode.acceptBus : pendingMode.accept) }
                             </Button>
                         </AlertDialog.Action>
                     </Flex>

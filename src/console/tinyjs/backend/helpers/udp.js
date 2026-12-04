@@ -1,6 +1,5 @@
 // Requirements
 import { Buffer } from 'buffer';
-import { broadcastSocketOpen } from './udpBroadcast.js';
 
 
 // Variables
@@ -15,7 +14,9 @@ const toBuffer = data => Buffer.from(data.buffer, data.byteOffset, data.byteLeng
 // A failed send doesn't reject writer.write(): it later errors the stream, and every
 // following write fails too. The error goes to errorListeners, and the next send
 // reopens the socket on the same local port, which the desk session is tied to.
-const plainSocketOpen = async (bindAddress, port) => {
+// A receive error kills UDPSocket's readable stream (one ICMP unreachable is enough).
+// The same reopen listens again on that port.
+const socketOpen = async (bindAddress, port, enableBroadcast) => {
     const localAddress = bindAddress || '0.0.0.0';
     let localPort = (bindAddress && port) ? Number(port) : 0;
 
@@ -24,6 +25,7 @@ const plainSocketOpen = async (bindAddress, port) => {
     let closed = false;
     let current = null;
     let reopening = null;
+    let reopen;
 
     const readLoop = async (state, reader) => {
         try {
@@ -32,18 +34,33 @@ const plainSocketOpen = async (bindAddress, port) => {
             listeners.forEach(l => l(value.data, value.remoteAddress, value.remotePort));
             readLoop(state, reader);
         } catch (error) {
-            if (!closed && state === current) console.error(`UDP receive error: ${error.message}`);
+            if (closed || state.replaced || state !== current) return;
+            console.error(`UDP receive error: ${error.message}`);
+            reopen().catch((reopenError) => {
+                if (!closed) console.error(`UDP receive reopen error: ${reopenError.message}`);
+            });
         }
     };
 
     const open = async () => {
-        const socket = new UDPSocket({ localAddress, localPort, reuseAddr: true });
+        const options = { localAddress, localPort, reuseAddr: true };
+        if (enableBroadcast) options.broadcast = true;
+        const socket = new UDPSocket(options);
         const opened = await socket.opened;
+        if (closed) {
+            socket.close();
+            return;
+        }
         localPort = opened.localPort;
-        const state = { socket, writer: opened.writable.getWriter(), error: null };
+        const state = {
+            socket,
+            writer: opened.writable.getWriter(),
+            error: null,
+            replaced: false,
+        };
         state.writer.closed.catch((error) => {
             state.error = error;
-            if (closed || state !== current) return;
+            if (closed || state.replaced || state !== current) return;
             console.error(`UDP send error: ${error.message}`);
             errorListeners.forEach(l => l(error));
         });
@@ -51,16 +68,21 @@ const plainSocketOpen = async (bindAddress, port) => {
         readLoop(state, opened.readable.getReader());
     };
 
-    const reopen = () => {
+    reopen = () => {
         if (!reopening) {
             reopening = (async () => {
+                const previous = current;
+                previous.replaced = true;
                 try {
-                    current.socket.close();
+                    previous.socket.close();
                 } catch {
                     // Already closed
                 }
                 await open();
-            })().finally(() => { reopening = null; });
+            })().catch((error) => {
+                if (current) current.error = current.error || error;
+                throw error;
+            }).finally(() => { reopening = null; });
         }
         return reopening;
     };
@@ -71,6 +93,8 @@ const plainSocketOpen = async (bindAddress, port) => {
         listeners,
         errorListeners,
         send: async (address, port, bytes) => {
+            if (closed) throw new Error('Socket closed');
+            if (reopening) await reopening;
             if (closed) throw new Error('Socket closed');
             if (current.error) await reopen();
             await current.writer.write({
@@ -92,13 +116,7 @@ const plainSocketOpen = async (bindAddress, port) => {
 
 // Exported
 export const udpSocketOpen = async (bindAddress, port, enableBroadcast = false) => {
-    let socket = null;
-    if (enableBroadcast) {
-        socket = await broadcastSocketOpen(bindAddress);
-        if (!socket) console.warn('UDP broadcast not available on this platform');
-    }
-    if (!socket) socket = await plainSocketOpen(bindAddress, port);
-
+    const socket = await socketOpen(bindAddress, port, enableBroadcast);
     const socketId = nextSocketId;
     nextSocketId += 1;
     sockets.set(socketId, socket);
@@ -158,7 +176,7 @@ export const onUDPMessageReceived = (onMessageReceived, socketId) => {
 };
 
 
-// Errors that surface after send() returned; broadcast sockets throw from send() instead
+// Errors that surface after send() returned. write() resolves, then writer.closed rejects.
 export const onUDPSocketError = (onError, socketId) => {
     const socket = sockets.get(socketId);
     if (!socket?.errorListeners) return () => {};

@@ -67,7 +67,9 @@ export const getLANInterfaces = () => {
                 broadcastAddress: nm.broadcast,
                 interfaceName: i.name,
             };
-        });
+        })
+        // /31 and /32 have no broadcast address; netmask reports it as undefined
+        .filter(i => typeof i.broadcastAddress === 'string');
 
     return [{
         localAddress: '127.0.0.1',

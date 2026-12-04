@@ -16,13 +16,11 @@ export const captureValue = async (id, feature, { parentId, onHas, onGotten } = 
     });
     if (!doHas) return;
 
-    // If it has its own, call it
     if (onHas) {
         await onHas(id);
         return;
     }
 
-    // Otherwise, get the value
     let unlisten = null;
     const value = await new Promise((resolve) => {
         unlisten = feature.get(...ids, resolve);

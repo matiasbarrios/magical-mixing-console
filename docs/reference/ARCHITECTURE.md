@@ -2,7 +2,7 @@
 
 This document describes **code organization**: what each package owns, how they depend on each other, and where to make changes for common problems.
 
-For mixer **domain vocabulary** (bus, input, output, etc.), see [CONCEPTS.md](./CONCEPTS.md).
+For mixer **domain vocabulary** (bus, input, output, etc.), see [GLOSSARY.md](./GLOSSARY.md).
 
 ---
 
@@ -55,7 +55,7 @@ flowchart TB
 | `src/mixers-react/` | `@magical-mixing/mixers-react` — React hooks over mixers |
 | `src/console/` | `@magical-mixing/console` — app (gui + platform adapters) |
 | `src/virtual-devices/` | `@magical-mixing/virtual-devices` — simulated mixer for dev |
-| `plugins/` | Custom Capacitor plugins (UDP socket, navigation bar) |
+| `plugins/` | Custom Capacitor plugin (UDP socket) |
 | `vite/` | Frontend build (tinyjs dev server on port 3002, Capacitor bundle) |
 | Root `package.json` | Workspace root, tinyjs/Capacitor scripts, shared deps |
 
@@ -143,7 +143,7 @@ flowchart TB
 
 **Entry:** `gui/application.jsx` → `components/global/`.
 
-See also: `.cursor/rules/console-gui.mdc`.
+See also: [GUI.md](../gui/GUI.md).
 
 ---
 
@@ -156,7 +156,7 @@ See also: `.cursor/rules/console-gui.mdc`.
 - LAN broadcast address discovery
 - Persistent settings load/save
 - Vault file storage
-- OS integration: language, haptics, status bar, navigation bar
+- OS integration: language, haptics, status bar
 - Virtual device run/stop (delegates to `virtual-devices`)
 
 **Does not own:**
@@ -195,7 +195,7 @@ See also: `.cursor/rules/console-gui.mdc`.
 
 **Root:** build pipeline — Vite for the tinyjs and Capacitor frontends, Capacitor sync, bundling. Touch when adding deps, changing build targets, or fixing pack/release issues.
 
-**`plugins/`:** native Capacitor plugins cloned for iOS and Android (`capacitor-udp-socket`, `capacitor-navigation-bar`). They stay in root `dependencies` so `cap sync` copies them into the native projects. Desktop builds do not import them. Touch for mobile UDP or Android navigation bar behavior.
+**`plugins/`:** the native Capacitor UDP plugin (`capacitor-udp-socket`), cloned for iOS and Android. It stays in root `dependencies` so `cap sync` copies it into the native projects. Desktop builds do not import it. Touch for mobile UDP behavior.
 
 ---
 
@@ -227,7 +227,7 @@ device/
 
 Each feature file implements a consistent API: `has`, `read`, `get`, `set` (and sometimes `options`, `minimum`, etc.) consumed by `mixers-react` hooks.
 
-Bus **send matrix** drivers live under `bus/to/` (`on.js`, `level.js`, `tap.js`, …). Whether a route uses `on`, `level`, or both is type-pair specific. How MMC interprets those parameters in the UI (especially “in mix” for aux sends) is documented in **[CONCEPTS.md](./CONCEPTS.md)** → *Active sends (“in mix”)*.
+Bus **send matrix** drivers live under `bus/to/` (`on.js`, `level.js`, `tap.js`, …). Whether a route uses `on`, `level`, or both is type-pair specific.
 
 ---
 
@@ -265,7 +265,7 @@ Skip layers that don't apply (e.g. no GUI yet for a headless experiment).
 
 ## Publishing
 
-`@magical-mixing/mixers` lives in `src/mixers/` and is linked via npm workspaces (see [DEVELOPMENT.md](../development/DEVELOPMENT.md#paquetes-npm-workspaces)). It can be published to npm independently from the `magical-mixers` repository. Keep its public API stable; app-specific behavior belongs in `console`.
+`@magical-mixing/mixers` lives in `src/mixers/` and is linked via npm workspaces (see [DEVELOPMENT.md](../development/DEVELOPMENT.md#npm-packages-workspaces)). It can be published to npm independently from the `magical-mixers` repository. Keep its public API stable; app-specific behavior belongs in `console`.
 
 ---
 
@@ -273,10 +273,10 @@ Skip layers that don't apply (e.g. no GUI yet for a headless experiment).
 
 | Doc | Purpose |
 |-----|---------|
-| [CONCEPTS.md](./CONCEPTS.md) | Domain model for navigation & product |
+| [GLOSSARY.md](./GLOSSARY.md) | Domain model for navigation & product |
 | [CONNECTIVITY.md](./CONNECTIVITY.md) | Device search/connect actors, socket ownership, flows |
 | [README.md](../README.md) | Doc index |
 | [DEVELOPMENT.md](../development/DEVELOPMENT.md) | Dev setup, plugins, npm scripts |
 | [DEBUGGING_NETWORK.md](../development/DEBUGGING_NETWORK.md) | Wireshark / UDP debugging |
 | [GUI.md](../gui/GUI.md) | GUI conventions |
-| `.cursor/rules/console-gui.mdc` | Scoped rules for GUI-only work |
+| [CLAUDE.md](../../CLAUDE.md) | Agent rules: layer routing, comments |

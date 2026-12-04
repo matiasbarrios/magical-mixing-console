@@ -2,10 +2,10 @@
 import { useMemo } from 'react';
 import {
     createMemoryRouter,
-    RouterProvider,
     Navigate,
     Outlet,
 } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { DeviceProvider } from '@magical-mixing/mixers-react';
 import routes from '../../routes';
 import { useDevices } from '../devices/context';
@@ -13,7 +13,6 @@ import Layout from '../layout';
 import { FallbackProvider } from '../fallback';
 import { VaultProvider } from '../vault';
 import { ActiveDeviceSceneProvider } from '../activeScene';
-import { BootstrapProvider } from '../bootstrap';
 import GlobalProvider from './context';
 import GlobalHooks from './hooks';
 import GlobalInitialization from './initialization';
@@ -31,16 +30,14 @@ const Content = ({ noHeader, device, children }) => (
             <FallbackProvider>
                 <VaultProvider>
                     <AppActive>
-                        <BootstrapProvider>
-                            <MobileOfflineHaptics>
-                                {noHeader && children}
-                                {!noHeader && (
-                                    <Layout>
-                                        {children}
-                                    </Layout>
-                                )}
-                            </MobileOfflineHaptics>
-                        </BootstrapProvider>
+                        <MobileOfflineHaptics>
+                            {noHeader && children}
+                            {!noHeader && (
+                                <Layout>
+                                    {children}
+                                </Layout>
+                            )}
+                        </MobileOfflineHaptics>
                     </AppActive>
                 </VaultProvider>
             </FallbackProvider>

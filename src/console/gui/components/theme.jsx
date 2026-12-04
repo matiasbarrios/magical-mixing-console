@@ -4,7 +4,15 @@ import {
     useState,
 } from 'react';
 import { Theme } from '@radix-ui/themes';
+import { mixersMetersTimeFactorSet } from '@magical-mixing/mixers-react';
 import { useSettings } from './global/settings';
+
+
+// Constants
+const METERS_TIME_FACTOR = {
+    smooth: 1,
+    battery: 2,
+};
 
 
 // Variables
@@ -28,19 +36,26 @@ const useSystemTheme = () => {
 };
 
 
+const metersTimeFactorGet = metersRate => METERS_TIME_FACTOR[metersRate]
+    || METERS_TIME_FACTOR.battery;
+
+
 // Exported
 export const ThemeProvider = ({ children }) => {
     const [theme, setTheme] = useSettings('theme', 'dark', true);
     const [textSize, setTextSize] = useSettings('text-size', '1');
     const [receptionShortcuts, setReceptionShortcuts] = useSettings('bus-reception-shortcuts', true);
-    const [receptionPreviewInput, setReceptionPreviewInput] = useSettings('bus-reception-preview-input', true);
+    const [receptionPreviewSource, setReceptionPreviewSource] = useSettings('bus-reception-preview-source', true);
     const [receptionPreviewEq, setReceptionPreviewEq] = useSettings('bus-reception-preview-eq', true);
     const [receptionPreviewCompressor, setReceptionPreviewCompressor] = useSettings('bus-reception-preview-compressor', true);
     const [receptionPreviewGate, setReceptionPreviewGate] = useSettings('bus-reception-preview-gate', true);
     const [receptionPreviewSends, setReceptionPreviewSends] = useSettings('bus-reception-preview-sends', true);
+    const [busMeters, setBusMeters] = useSettings('bus-meters', 'source');
+    const [busStripSize, setBusStripSize] = useSettings('bus-strip-size', 'small');
+    const [metersRate, setMetersRate] = useSettings('meters-rate', 'battery');
     const [entityViewLayout, setEntityViewLayout] = useSettings('entity-view-layout', 'vertical');
-    const [headerWizardWandShown, setHeaderWizardWandShown] = useSettings('header-wizard-wand-shown', true);
-    const [headerNavigation, setHeaderNavigation] = useSettings('header-navigation', false);
+    const [headerWizardWandShown, setHeaderWizardWandShown] = useSettings('header-wizard-wand-shown', false);
+    const [headerNavigation, setHeaderNavigation] = useSettings('header-navigation', true);
     const systemTheme = useSystemTheme();
 
     const themeCurrent = useMemo(() => {
@@ -56,8 +71,8 @@ export const ThemeProvider = ({ children }) => {
         setTextSize,
         receptionShortcuts,
         setReceptionShortcuts,
-        receptionPreviewInput,
-        setReceptionPreviewInput,
+        receptionPreviewSource,
+        setReceptionPreviewSource,
         receptionPreviewEq,
         setReceptionPreviewEq,
         receptionPreviewCompressor,
@@ -66,6 +81,12 @@ export const ThemeProvider = ({ children }) => {
         setReceptionPreviewGate,
         receptionPreviewSends,
         setReceptionPreviewSends,
+        busMeters,
+        setBusMeters,
+        busStripSize,
+        setBusStripSize,
+        metersRate,
+        setMetersRate,
         entityViewLayout,
         setEntityViewLayout,
         headerWizardWandShown,
@@ -73,14 +94,21 @@ export const ThemeProvider = ({ children }) => {
         headerNavigation,
         setHeaderNavigation,
     }), [theme, themeCurrent, setTheme, textSize, setTextSize, receptionShortcuts, setReceptionShortcuts,
-        receptionPreviewInput, setReceptionPreviewInput, receptionPreviewEq, setReceptionPreviewEq,
+        receptionPreviewSource, setReceptionPreviewSource, receptionPreviewEq, setReceptionPreviewEq,
         receptionPreviewCompressor, setReceptionPreviewCompressor, receptionPreviewGate, setReceptionPreviewGate,
-        receptionPreviewSends, setReceptionPreviewSends, entityViewLayout, setEntityViewLayout,
+        receptionPreviewSends, setReceptionPreviewSends, busMeters, setBusMeters,
+        busStripSize, setBusStripSize,
+        metersRate, setMetersRate,
+        entityViewLayout, setEntityViewLayout,
         headerWizardWandShown, setHeaderWizardWandShown, headerNavigation, setHeaderNavigation]);
 
     useEffect(() => {
         document.body.classList.toggle('dark', themeCurrent === 'dark');
     }, [themeCurrent]);
+
+    useEffect(() => {
+        mixersMetersTimeFactorSet(metersTimeFactorGet(metersRate));
+    }, [metersRate]);
 
     useEffect(() => {
         const small = textSize !== '2';
@@ -124,11 +152,14 @@ export const useTheme = () => {
     const {
         theme, setTheme, themeCurrent, textSize, setTextSize,
         receptionShortcuts, setReceptionShortcuts,
-        receptionPreviewInput, setReceptionPreviewInput,
+        receptionPreviewSource, setReceptionPreviewSource,
         receptionPreviewEq, setReceptionPreviewEq,
         receptionPreviewCompressor, setReceptionPreviewCompressor,
         receptionPreviewGate, setReceptionPreviewGate,
         receptionPreviewSends, setReceptionPreviewSends,
+        busMeters, setBusMeters,
+        busStripSize, setBusStripSize,
+        metersRate, setMetersRate,
         entityViewLayout, setEntityViewLayout,
         headerWizardWandShown, setHeaderWizardWandShown,
         headerNavigation, setHeaderNavigation,
@@ -142,8 +173,8 @@ export const useTheme = () => {
         setTextSize,
         receptionShortcuts,
         setReceptionShortcuts,
-        receptionPreviewInput,
-        setReceptionPreviewInput,
+        receptionPreviewSource,
+        setReceptionPreviewSource,
         receptionPreviewEq,
         setReceptionPreviewEq,
         receptionPreviewCompressor,
@@ -152,6 +183,12 @@ export const useTheme = () => {
         setReceptionPreviewGate,
         receptionPreviewSends,
         setReceptionPreviewSends,
+        busMeters,
+        setBusMeters,
+        busStripSize,
+        setBusStripSize,
+        metersRate,
+        setMetersRate,
         entityViewLayout,
         setEntityViewLayout,
         headerWizardWandShown,
@@ -159,6 +196,13 @@ export const useTheme = () => {
         headerNavigation,
         setHeaderNavigation,
     };
+};
+
+
+export const EntityViewLayoutOverride = ({ layout, children }) => {
+    const state = useContext(Context);
+    const value = useMemo(() => ({ ...state, entityViewLayout: layout }), [state, layout]);
+    return <Context.Provider value={value}>{children}</Context.Provider>;
 };
 
 

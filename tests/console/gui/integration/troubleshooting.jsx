@@ -122,25 +122,25 @@ describe('troubleshooting checklist against virtual X18', () => {
         expect(await featureGet(bus.gate.on, CHANNEL_ID)).toBe(false);
         expect(await featureGet(input.phantom, CHANNEL_ID)).toBe(false);
 
-        const channelButton = screen.getByRole('button', { name: 'Ch 1 Vocal 1' });
-        expect(channelButton).toHaveAttribute('data-accent-color', 'blue');
+        const channelButton = screen.getByRole('button', { name: 'Ch 1 Kick' });
+        expect(channelButton).toHaveAttribute('data-accent-color', 'red');
 
         bus.mute.set(1, true);
         fireEvent.click(channelButton);
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Ch 2 Vocal 2' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Ch 2 Snare' }));
 
         await waitFor(() => {
             expect(rowOf('Channel mute')).toHaveTextContent('Muted');
         }, { timeout: 8000 });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ch 2 Vocal 2' }));
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Ch 1 Vocal 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ch 2 Snare' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Ch 1 Kick' }));
 
         await waitFor(() => {
             expect(rowOf('Channel mute')).toHaveTextContent('Unmuted');
         }, { timeout: 8000 });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ch 1 Vocal 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ch 1 Kick' }));
         fireEvent.click(await screen.findByRole('menuitem', { name: 'Ln 17/18 Mobile' }));
 
         await waitFor(() => {

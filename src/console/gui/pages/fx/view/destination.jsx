@@ -1,15 +1,14 @@
 // Requirements
-import { useMemo } from 'react';
-import { useFxInsertOn } from '@magical-mixing/mixers-react';
+import { useFxInsertMode } from '@magical-mixing/mixers-react';
 import { Flex } from '@radix-ui/themes';
-import { BusSelect } from './bus';
+import { FxBus } from './bus';
 import { FxInsert, InsertRoutingSelect } from './insert';
 
 
 // Internal
 const DestinationSelect = ({ fxId, controlSize = '2', inline = false }) => {
-    const { has: onHas, value: onValue } = useFxInsertOn(fxId);
-    const inserted = useMemo(() => onHas && onValue, [onHas, onValue]);
+    const { has, value } = useFxInsertMode(fxId);
+    const inserted = has && value;
 
     if (inserted) {
         if (inline) {
@@ -20,7 +19,7 @@ const DestinationSelect = ({ fxId, controlSize = '2', inline = false }) => {
         );
     }
 
-    return <BusSelect fxId={fxId} controlSize={controlSize} />;
+    return <FxBus fxId={fxId} controlSize={controlSize} />;
 };
 
 

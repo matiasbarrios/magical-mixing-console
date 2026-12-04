@@ -2,7 +2,7 @@
 import { DropdownMenu } from '@radix-ui/themes';
 import { useNavigate } from 'react-router';
 import {
-    useAutomixHas, useAutomixOptions, useDcaHas, useDevice, useMgHas,
+    useAutomixHas, useDcaHas, useDevice, useMgHas,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../language';
 import { DcaIconNameLink } from '../../../../pages/dca/view/name';
@@ -68,36 +68,6 @@ const Dca = () => {
 };
 
 
-const AutomixName = ({ automix }) => {
-    const { disabled } = useDevice();
-    const navigate = useNavigate();
-    return (
-        <DropdownMenu.Item onSelect={() => navigate(`/automix/${automix.id}`)} disabled={disabled}>
-            { automix.name }
-        </DropdownMenu.Item>
-    );
-};
-
-
-const Automix = () => {
-    const { disabled } = useDevice();
-    const navigate = useNavigate();
-    const { t } = useLanguage();
-    const { has } = useAutomixHas();
-    const { options } = useAutomixOptions();
-
-    if (!has) return null;
-    if (!options.length) return null;
-
-    if (options.length === 1) return <AutomixName automix={options[0]} />;
-    return (
-        <DropdownMenu.Item onSelect={() => navigate('/automix/list')} disabled={disabled}>
-            { t('Automix') }
-        </DropdownMenu.Item>
-    );
-};
-
-
 // Exported
 export default () => {
     const { has: hasMg } = useFallbackMgHas();
@@ -108,7 +78,6 @@ export default () => {
         <>
             <Mg />
             <Dca />
-            <Automix />
         </>
     );
 };

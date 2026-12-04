@@ -12,6 +12,7 @@ import ManualForm from './manualForm';
 import FoundDevices from './foundDevices';
 import Searching from './searching';
 import WaitingForNetwork from './waitingForNetwork';
+import LocalNetworkDenied from './localNetworkDenied';
 
 
 // Exported
@@ -23,6 +24,7 @@ export default () => {
         manualMode,
         demoRunning,
         foundVisible,
+        blocked,
         devicesHas,
         ip,
         port,
@@ -33,6 +35,8 @@ export default () => {
         connectError,
         demoMessage,
         suggestRunDemo,
+        localNetworkDenied,
+        openLocalNetworkSettings,
         opened,
         setOpened,
         toggleOpened,
@@ -70,6 +74,8 @@ export default () => {
                 <Card
                     size="3"
                     style={{
+                        position: 'relative',
+                        zIndex: 1,
                         '--color-panel': 'color-mix(in srgb, var(--color-panel-solid) 60%, transparent)',
                         '--backdrop-filter-panel': 'blur(12px)',
                     }}
@@ -120,7 +126,10 @@ export default () => {
                                                     onConnect={tryToConnectToFound}
                                                 />
                                             )}
-                                            <Searching />
+                                            <Searching
+                                                blocked={blocked}
+                                                onOpenSettings={openLocalNetworkSettings}
+                                            />
                                         </Flex>
                                     </motion.div>
                                 )}
@@ -128,10 +137,18 @@ export default () => {
                                     <WaitingForNetwork />
                                 )}
                             </AnimatePresence>
+                            <AnimatePresence>
+                                {localNetworkDenied && content !== 'waiting-for-network' && (
+                                    <LocalNetworkDenied onOpenSettings={openLocalNetworkSettings} />
+                                )}
+                            </AnimatePresence>
                             {content === 'searching' && suggestRunDemo && !demoRunning && (
-                                <Flex justify="center">
+                                <Flex justify="center" gap="5">
+                                    <Button size="2" variant="ghost" onClick={() => runDemo('x32')} mb="1">
+                                        { t('X32 demo') }
+                                    </Button>
                                     <Button size="2" variant="ghost" onClick={() => runDemo('x18')} mb="1">
-                                        { t('Run demo') }
+                                        { t('X18 demo') }
                                     </Button>
                                 </Flex>
                             )}

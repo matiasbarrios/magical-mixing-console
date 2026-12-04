@@ -4,7 +4,7 @@ import {
     Box, DropdownMenu, Flex, Text,
 } from '@radix-ui/themes';
 import { CheckIcon } from '@radix-ui/react-icons';
-import { useBusAssignableOutputs } from '@magical-mixing/mixers-react';
+import { useBusDestinations } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../../components/language';
 import {
     Label, LabelControlTable, LABEL_WIDTH,
@@ -17,32 +17,29 @@ import { DropdownMenuContent } from './../../../../components/base/dropdownMenuC
 
 
 // Internal
-const OutputMenuLabel = ({ outputId }) => {
-    const { name } = useOutputNameTranslated(outputId);
-    return name;
+// An Output by its own name; an Out, P16 or Aux by its type and number
+const DestinationLabel = ({ destination }) => {
+    const { translateOption } = useLanguage();
+    const { name } = useOutputNameTranslated(destination.kind === 'output' ? destination.id : null);
+    return destination.kind === 'output' ? name : translateOption(destination);
 };
 
 
 // Exported
-export default ({ busId, outputId, onOutputChange }) => {
-    const { t, translateOption } = useLanguage();
+export default ({ busId, destination, onDestinationChange }) => {
+    const { t } = useLanguage();
     const { textSize, menuContentSize } = useUiSize();
-    const { outputs } = useBusAssignableOutputs(busId);
+    const { destinations: outputs } = useBusDestinations(busId);
 
     const [opened, setOpened] = useState(false);
     const toggleOpened = useCallback(() => setOpened(o => !o), []);
 
-    const selected = useMemo(() => outputs.find(o => o.id === outputId),
-        [outputId, outputs]);
+    const selected = useMemo(() => outputs.find(o => o.key === destination),
+        [destination, outputs]);
 
-    const displayValue = useMemo(() => {
-        if (selected) return translateOption(selected);
-        return t('Output');
-    }, [selected, t, translateOption]);
-
-    const onSelect = useCallback(id => () => {
-        onOutputChange(id);
-    }, [onOutputChange]);
+    const onSelect = useCallback(key => () => {
+        onDestinationChange(key);
+    }, [onDestinationChange]);
 
     if (!outputs.length) return null;
 
@@ -65,7 +62,7 @@ export default ({ busId, outputId, onOutputChange }) => {
                                 className="mmc-btn-nowrap"
                             >
                                 <Text size={textSize} color="gray" wrap="nowrap">
-                                    { displayValue }
+                                    { selected ? <DestinationLabel destination={selected} /> : t('Output') }
                                 </Text>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent size={menuContentSize}>
@@ -76,17 +73,17 @@ export default ({ busId, outputId, onOutputChange }) => {
                                     </Flex>
                                 </DropdownMenu.Label>
                                 {outputs.map((o) => {
-                                    const isSelected = o.id === outputId;
+                                    const isSelected = o.key === destination;
                                     return (
                                         <DropdownMenu.Item
-                                            key={o.id}
-                                            onSelect={onSelect(o.id)}
+                                            key={o.key}
+                                            onSelect={onSelect(o.key)}
                                         >
                                             <Flex align="center" gapX="1" flexGrow="1">
                                                 {isSelected && <CheckIcon style={ICON_STYLE} />}
                                                 {!isSelected && <Box {...ICON_SPACER} />}
                                                 <Text size={textSize}>
-                                                    <OutputMenuLabel outputId={o.id} />
+                                                    <DestinationLabel destination={o} />
                                                 </Text>
                                             </Flex>
                                         </DropdownMenu.Item>

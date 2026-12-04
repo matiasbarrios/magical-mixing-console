@@ -11,7 +11,7 @@ import { useUiSize } from '../theme';
 
 // Exported
 export default ({
-    value, set, onEnter, decimalsLimit = 1, allowNegativeValue, minimum, maximum,
+    value, set, onEnter, decimalsLimit = 1, allowNegativeValue, minimum, maximum, step,
 }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
@@ -61,7 +61,17 @@ export default ({
 
     const onKeyDown = useCallback((e) => {
         if (e.key === 'Enter' && onEnter) onEnter();
-    }, [onEnter]);
+        if (!step || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+        e.preventDefault();
+        const current = parseFloat(internalValue);
+        const base = Number.isNaN(current) ? (minimum ?? 0) : current;
+        let next = Number((base + (e.key === 'ArrowUp' ? step : -step)).toFixed(decimalsLimit));
+        if (minimum !== undefined) next = Math.max(minimum, next);
+        if (maximum !== undefined) next = Math.min(maximum, next);
+        if (next === current) return;
+        setInternalValue(next.toString());
+        set(next);
+    }, [onEnter, step, internalValue, minimum, maximum, decimalsLimit, set]);
 
     useEffect(() => {
         if (value === undefined || value === null) return;

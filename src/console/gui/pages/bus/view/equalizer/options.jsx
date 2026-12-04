@@ -23,7 +23,7 @@ import { PresetProvider, PresetSave, PresetsMenu } from './presets';
 // Internal
 const RtaPosition = ({ busId }) => {
     const { t } = useLanguage();
-    const { rtaOn, setRtaOn } = useEqualizer();
+    const { rtaOn, setRtaOn, setSpectrumActive } = useEqualizer();
     const {
         has: positionHas, value: positionValue, set: positionSet, options,
     } = useBusRTAPosition(busId);
@@ -33,7 +33,8 @@ const RtaPosition = ({ busId }) => {
     const positionSelect = useCallback((vInt) => {
         setRtaOn(vInt !== -1);
         if (vInt !== -1) positionSet(vInt);
-    }, [positionSet, setRtaOn]);
+        else setSpectrumActive(false);
+    }, [positionSet, setRtaOn, setSpectrumActive]);
 
     return (
         <DropdownSelect.Root set={positionSelect}>
@@ -60,15 +61,24 @@ const RtaPosition = ({ busId }) => {
 };
 
 
-const RtaSpectrum = () => {
+const RtaSpectrum = ({ busId }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize } = useUiSize();
-    const { spectrumActive, setSpectrumActive } = useEqualizer();
+    const {
+        spectrumActive, setSpectrumActive, rtaOn, setRtaOn,
+    } = useEqualizer();
+    const { has: positionHas, set: positionSet, options } = useBusRTAPosition(busId);
 
     const toggle = useCallback(() => {
+        if (!spectrumActive && !rtaOn) {
+            const position = positionHas
+                && (options.find(o => o.name === 'Post equalizer') || options[0]);
+            if (position) positionSet(position.id);
+            setRtaOn(true);
+        }
         setSpectrumActive(!spectrumActive);
-    }, [spectrumActive, setSpectrumActive]);
+    }, [spectrumActive, setSpectrumActive, rtaOn, setRtaOn, positionHas, options, positionSet]);
 
     return (
         <Button
@@ -114,7 +124,7 @@ const Rta = ({ busId }) => {
     return (
         <>
             <RtaPosition busId={busId} />
-            <RtaSpectrum />
+            <RtaSpectrum busId={busId} />
             <RtaMin />
         </>
     );

@@ -10,6 +10,7 @@ import { useUiSize } from '../../components/theme';
 import { DcaViewDca } from './view/openDca';
 import { DcaIconName } from './view/name';
 import Mute from './view/mute';
+import Solo from './view/solo';
 import Level from './view/level';
 
 
@@ -78,6 +79,7 @@ export default ({ dcaId, onEdit }) => {
                 onPointerDown={stopRowOpen}
                 onClick={stopRowOpen}
             >
+                <Solo dcaId={dcaId} dense />
                 <Mute dcaId={dcaId} dense />
                 <IconButton
                     size={textSize}

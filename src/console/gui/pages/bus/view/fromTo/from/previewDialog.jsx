@@ -4,6 +4,7 @@ import {
 } from 'react';
 import { Dialog, Flex, Separator, Text } from '@radix-ui/themes';
 import DialogHeader from '../../../../../components/base/dialogHeader';
+import ConditionalScrollY from '../../../../../components/base/conditionalScrollY';
 import { useScreen } from '../../../../../components/base/screen';
 import { useLanguage } from '../../../../../components/language';
 import { useEntityViewLayout, useUiSize } from '../../../../../components/theme';
@@ -11,7 +12,7 @@ import { BusIconNameLabeled } from '../../name';
 import EqualizerView from '../../equalizer';
 import CompressorView from '../../compressor';
 import GateView from '../../gate';
-import InputView from '../../input';
+import SourceView from '../../source';
 import To from '../to';
 
 
@@ -19,7 +20,7 @@ import To from '../to';
 const ProcessingPreviewContext = createContext(null);
 
 const SECTION_LABEL_KEYS = {
-    input: 'Input',
+    source: 'Source',
     eq: 'Equalizer',
     compressor: 'Compressor',
     gate: 'Gate',
@@ -30,6 +31,8 @@ const DIALOG_MAX_WIDTH_SMALL = '720px';
 const DIALOG_MAX_WIDTH_LARGE = '960px';
 const DIALOG_CONTENT_HEIGHT_SMALL_PX = 280;
 const DIALOG_CONTENT_HEIGHT_LARGE_PX = 480;
+
+const FILL_VIEWPORT_SECTIONS = ['eq', 'compressor', 'gate', 'sends'];
 
 
 // Internal
@@ -64,7 +67,7 @@ const SendsPreviewContent = ({ busId }) => {
 
 
 const PreviewContent = ({ section, busId }) => {
-    if (section === 'input') return <InputView busId={busId} />;
+    if (section === 'source') return <SourceView busId={busId} />;
     if (section === 'eq') return <EqualizerView busId={busId} />;
     if (section === 'compressor') return <CompressorView busId={busId} />;
     if (section === 'gate') return <GateView busId={busId} />;
@@ -80,8 +83,8 @@ const PreviewDialog = ({
     const { textSize } = useUiSize();
     const { maxWidth, contentHeightPx, isNarrow } = usePreviewDialogSize();
     const sectionLabel = useMemo(() => t(sectionLabelKey), [t, sectionLabelKey]);
-    const autoHeight = section === 'input';
-    const fillViewport = isNarrow && (section === 'eq' || section === 'sends');
+    const autoHeight = section === 'source';
+    const fillViewport = isNarrow && FILL_VIEWPORT_SECTIONS.includes(section);
 
     return (
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -102,19 +105,18 @@ const PreviewDialog = ({
                     </DialogHeader>
                 </Flex>
                 {open && (
-                    <Flex
-                        direction="column"
+                    <ConditionalScrollY
+                        gapY="0"
+                        pb="0"
                         flexGrow={fillViewport ? '1' : '0'}
                         flexShrink="1"
                         height={autoHeight || fillViewport ? undefined : `${contentHeightPx}px`}
                         maxHeight={autoHeight || fillViewport ? undefined : `${contentHeightPx}px`}
-                        minHeight="0"
-                        overflow={fillViewport ? 'hidden' : 'auto'}
                         width="100%"
                         style={fillViewport ? { minHeight: '10rem' } : undefined}
                     >
                         { children }
-                    </Flex>
+                    </ConditionalScrollY>
                 )}
             </Dialog.Content>
         </Dialog.Root>

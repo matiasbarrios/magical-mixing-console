@@ -20,6 +20,21 @@ describe('input options', () => {
         expect(inputOsc(15)).toBe('/headamp/16/');
     });
 
+    it('builds headamp OSC paths 17..24 for XR16 and XR12 line inputs', () => {
+        expect(inputOsc(54)).toBe('/headamp/17/');
+        expect(inputOsc(61)).toBe('/headamp/24/');
+        expect(inputOsc(68)).toBe('/headamp/17/');
+        expect(inputOsc(75)).toBe('/headamp/24/');
+    });
+
+    it('maps XR12 and XR16 USB inputs to insrc 16 and 17', () => {
+        expect(inputIdToXAirId('XR12', 0)(75)).toBe(11);
+        expect(inputIdToXAirId('XR12', 0)(76)).toBe(16);
+        expect(inputIdToXAirId('XR12', 0)(77)).toBe(17);
+        expect(inputIdToXAirId('XR16', 0)(62)).toBe(16);
+        expect(inputIdToXAirId('XR16', 0)(63)).toBe(17);
+    });
+
     it('detects preamp inputs', () => {
         expect(inputIsPreamp(0)).toBe(true);
         expect(inputIsPreamp(16)).toBe(false);

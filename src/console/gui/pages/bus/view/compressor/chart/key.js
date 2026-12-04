@@ -1,5 +1,5 @@
 // Requirements
-import { easeLinear, line } from 'd3';
+import { line } from 'd3';
 import { COLORS } from './constants';
 
 
@@ -22,39 +22,22 @@ const getPoints = (chart, parameters) => {
 
 
 // Exported
-export const createKey = (chart, parameters) => {
+export const createKey = (chart) => {
     const { keyContainer, xScale, yScaleLeft } = chart;
 
-    const points = getPoints(chart, parameters);
-
-    // Build the function for creating the line
     chart.keyLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]));
 
-    // Creating the line
-    keyContainer.selectAll('#compLineKey')
-        .data([points])
-        .enter()
-        .append('path')
+    chart.keyPath = keyContainer.append('path')
         .attr('id', 'compLineKey')
         .attr('fill', 'none')
         .attr('stroke', COLORS.key)
         .attr('stroke-opacity', 0.8)
-        .attr('stroke-width', 2)
-        .attr('d', chart.keyLine);
+        .attr('stroke-width', 2);
 };
 
 
-export const updateKey = (chart, parameters) => {
-    const { keyContainer, keyLine } = chart;
-
-    const points = getPoints(chart, parameters);
-
-    keyContainer.selectAll('#compLineKey')
-        .data([points])
-        .transition()
-        .duration(150)
-        .ease(easeLinear)
-        .attr('d', keyLine);
+export const drawKey = (chart, parameters) => {
+    chart.keyPath.attr('d', chart.keyLine(getPoints(chart, parameters)));
 };

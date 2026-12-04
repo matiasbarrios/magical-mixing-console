@@ -96,7 +96,7 @@ describe('scheduleBusChannelMovePaths', () => {
         expect(paths).toContain('bus.name(4)');
         expect(paths).toContain('bus.compressor(4).sidechain.source');
         expect(paths).toContain('bus.to(4).level(2)');
-        expect(paths.some(path => path.includes('input'))).toBe(false);
+        expect(paths.some(path => path.startsWith('bus.source('))).toBe(false);
         expect(paths.some(path => path.includes('stereoLink'))).toBe(false);
         expect(paths.some(path => path.startsWith('output.'))).toBe(false);
     });

@@ -57,6 +57,27 @@
     z-index: 1;
 }
 
+/* Coarse pointers: invisible hit area around the cap. Kept off the thumb box so
+   Radix still centers and insets from the visible size. 44px fills an xs fader
+   column without overlapping the next strip. */
+@media (pointer: coarse) {
+    .mmc-meter-slider__thumb {
+        position: relative;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .mmc-meter-slider__thumb::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: max(44px, 100%);
+        height: max(44px, 100%);
+        transform: translate(-50%, -50%);
+        pointer-events: auto;
+    }
+}
+
 @media (forced-colors: active) {
     .mmc-knob:focus-visible,
     .mmc-knob[data-keyboard-focus],
@@ -122,5 +143,20 @@
 
     .rt-Card:active::after {
         transition: none !important;
+    }
+}
+
+@keyframes mmc-muted-by-group {
+    50% { opacity: 0.35; }
+}
+
+.mmc-muted-by-group {
+    animation: mmc-muted-by-group 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mmc-muted-by-group {
+        animation: none;
+        opacity: 0.6;
     }
 }

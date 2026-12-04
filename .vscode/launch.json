@@ -22,6 +22,7 @@
             "type": "node",
             "request": "launch",
             "cwd": "${workspaceFolder}/src/virtual-devices",
+            "env": { "VIRTUAL_DESK_IP": "0.0.0.0" },
             "skipFiles": [
                 "<node_internals>/**"
             ],
@@ -36,6 +37,7 @@
             "type": "node",
             "request": "launch",
             "cwd": "${workspaceFolder}/src/virtual-devices",
+            "env": { "VIRTUAL_DESK_IP": "0.0.0.0" },
             "skipFiles": [
                 "<node_internals>/**"
             ],
@@ -43,6 +45,21 @@
             "runtimeArgs": [
                 "run",
                 "xr12",
+            ],
+        },
+        {
+            "name": "Virtual X32",
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/src/virtual-devices",
+            "env": { "VIRTUAL_DESK_IP": "0.0.0.0" },
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "x32",
             ],
         },
     ]

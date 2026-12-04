@@ -8,7 +8,6 @@ import {
 import { xr12Run, xr12Stop } from './index.js';
 
 
-// Main
 const main = async () => {
     const platform = {
         udpSocketOpen,
@@ -17,7 +16,7 @@ const main = async () => {
         onUDPMessageReceived,
     };
 
-    await xr12Run({ platform });
+    await xr12Run({ platform, ip: process.env.VIRTUAL_DESK_IP });
 
     process.on('SIGINT', async () => {
         await xr12Stop();

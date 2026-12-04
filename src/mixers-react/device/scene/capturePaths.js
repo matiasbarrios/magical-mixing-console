@@ -1,6 +1,6 @@
 // App-scene capture paths intentionally exclude:
 // - configuration.* (desk config; use configuration.reset() instead)
-// - Meters and read-only values (rta, gainReduction, key, output.volume, bus.input.volume, …)
+// - Meters and read-only values (rta, gainReduction, key, output.volume, bus.source.volume, …)
 // - bus.disabled (derived / not a persisted parameter)
 // load() accepts the same prefix families listed below.
 
@@ -54,11 +54,14 @@ const scheduleBusMonitorPaths = (enqueuePath, busId) => {
     enqueuePath(`bus.monitor(${busId}).mono`);
     enqueuePath(`bus.monitor(${busId}).channelLineEffectTap`);
     enqueuePath(`bus.monitor(${busId}).secondaryTap`);
+    enqueuePath(`bus.monitor(${busId}).dcaTap`);
     enqueuePath(`bus.monitor(${busId}).source.id`);
     enqueuePath(`bus.monitor(${busId}).source.trim`);
     enqueuePath(`bus.monitor(${busId}).dim.on`);
     enqueuePath(`bus.monitor(${busId}).dim.attenuation`);
     enqueuePath(`bus.monitor(${busId}).dim.atPreLevel`);
+    enqueuePath(`bus.monitor(${busId}).delay.on`);
+    enqueuePath(`bus.monitor(${busId}).delay.time`);
 };
 
 
@@ -115,10 +118,10 @@ const scheduleOneBusPaths = (ctx, bus, id, {
 
     if (includeInput) {
         const { discoverOnce } = ctx;
-        enqueuePath(`bus.input(${id}).id`);
-        discoverOnce(bus.input.id, [id], (inputId) => {
+        enqueuePath(`bus.source(${id}).id`);
+        discoverOnce(bus.source.id, [id], (inputId) => {
             if (inputId === null) return;
-            enqueuePath(`bus.input(${id}).trim(${inputId})`);
+            enqueuePath(`bus.source(${id}).trim(${inputId})`);
         });
     }
 
@@ -192,6 +195,8 @@ const scheduleFxPaths = (ctx, fx) => {
         enqueuePath(`fx.insert(${id}).left`);
         enqueuePath(`fx.insert(${id}).right`);
         enqueuePath(`fx.bus(${id})`);
+        enqueuePath(`fx.source(${id}).left`);
+        enqueuePath(`fx.source(${id}).right`);
         discoverOnce(fx.type, [id], (typeId) => {
             enqueuePath(`fx.type(${id})`);
             discover(fx.parameters, [id, typeId], () => {
@@ -231,7 +236,18 @@ const scheduleOutputPaths = ({ enqueuePath }, output) => {
 };
 
 
+// A scene saved before a concept was renamed still names it the old way. Each entry turns
+// such a path into today's, so those scenes keep loading what they captured.
+const PATH_RENAMES = [
+    ['bus.input(', 'bus.source('],
+];
+
+
 // Exported
+export const appScenePathUpgrade = path => PATH_RENAMES
+    .reduce((p, [from, to]) => (p.startsWith(from) ? to + p.slice(from.length) : p), path);
+
+
 export const APP_SCENE_PATH_PREFIXES = [
     'automix.',
     'bus.',

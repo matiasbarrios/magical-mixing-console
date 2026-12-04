@@ -10,6 +10,7 @@ import { DropdownMenuContent } from '../../../components/base/dropdownMenuConten
 import { noPointerDown } from '../../../helpers/behaviour';
 import logo from '../../../static/logo.svg';
 import { ICON_SPACER, ICON_STYLE } from '../../../helpers/values';
+import { releasesUrl } from '../../../helpers/socialLinks';
 
 
 // Internal
@@ -73,7 +74,20 @@ export default () => {
                 padding: '8px 16px 16px 16px',
             }}
             >
-                <img src={logo} alt="" style={{ width: '32px', height: '32px' }} />
+                <Flex align="center" gap="4">
+                    <img src={logo} alt="" style={{ width: '32px', height: '32px' }} />
+                    <Button
+                        asChild
+                        variant="ghost"
+                        radius="full"
+                        color="gray"
+                        size={textSize}
+                    >
+                        <a href={releasesUrl} target="_blank" rel="noopener noreferrer">
+                            { process.env.APP_VERSION }
+                        </a>
+                    </Button>
+                </Flex>
             </Box>
             <Box style={{
                 position: 'fixed',

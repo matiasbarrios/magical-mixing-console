@@ -20,7 +20,7 @@ The software is provided **as-is**, without warranty or support. Maintainers may
 
 1. Read [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md) — clone, plugins, npm scripts.
 2. Skim [docs/reference/ARCHITECTURE.md](docs/reference/ARCHITECTURE.md) — layers and where to change code.
-3. For mixer domain terms: [docs/reference/CONCEPTS.md](docs/reference/CONCEPTS.md).
+3. For mixer domain terms: [docs/reference/GLOSSARY.md](docs/reference/GLOSSARY.md).
 4. For network/OSC debugging: [docs/development/DEBUGGING_NETWORK.md](docs/development/DEBUGGING_NETWORK.md).
 
 ### Layer rule of thumb
@@ -32,7 +32,7 @@ The software is provided **as-is**, without warranty or support. Maintainers may
 | UI screen or layout | `src/console/gui/` |
 | Desktop sockets / tinyjs | `src/console/tinyjs/` |
 | Mobile sockets / Capacitor | `src/console/capacitor/` |
-| New mixer family (large effort) | New driver under `src/mixers/drivers/` |
+| New mixer family (large effort) | New driver under `src/mixers/drivers/`, see [ADDING_A_MIXER.md](docs/development/ADDING_A_MIXER.md) |
 
 Upper layers import lower layers, never the reverse. `mixers` has no React dependency.
 

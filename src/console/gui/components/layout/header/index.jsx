@@ -1,10 +1,11 @@
 // Requirements
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Flex, Spinner, Text } from '@radix-ui/themes';
 import { useDevice } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../language';
 import {
-    HeaderTrail, HeaderTrailActions, HeaderTrailCenter, HeaderTrailNavigation,
+    HeaderTrail, HeaderTrailActions, HeaderTrailCenter, HeaderTrailCenterRow, HeaderTrailNavigation,
+    useHeaderCenterWidth, useHeaderTabsRow,
 } from '../headerTrail';
 import WizardTrigger from '../../../pages/wizard/trigger';
 import { SetupWizardProvider } from '../../../pages/wizard/context';
@@ -52,48 +53,60 @@ const headerFixedStyle = {
 const HeaderContent = ({ fixed }) => {
     const { isOnline, isHalted } = useDevice();
     const { t } = useLanguage();
+    const { rowShown } = useHeaderTabsRow();
+    const withTabsRow = rowShown && !fixed;
+    const containerRef = useRef(null);
+    const leftRef = useRef(null);
+    const rightRef = useRef(null);
+    const centerWidth = useHeaderCenterWidth(containerRef, leftRef, rightRef);
 
     const headerStyleFinal = useMemo(() => (!fixed ? headerStyle : headerFixedStyle), [fixed]);
 
     return (
-        <header style={headerStyleFinal}>
-            <Flex
-                align="center"
-                justify="between"
-                gapX="3"
-                flexGrow="1"
-                px={fixed ? '4' : undefined}
-                position="relative"
-            >
-                <Flex align="center" gapX="2" flexShrink="1" minWidth="0">
-                    <Logo />
-                    <HeaderTrail />
+        <>
+            <header style={headerStyleFinal}>
+                <Flex
+                    ref={containerRef}
+                    align="center"
+                    justify="between"
+                    gapX="3"
+                    flexGrow="1"
+                    px={fixed ? '4' : undefined}
+                    position="relative"
+                >
+                    <Flex ref={leftRef} align="center" gapX="2" flexShrink="1" minWidth="0">
+                        <Logo />
+                        <HeaderTrail />
+                    </Flex>
+                    {isHalted && (
+                        <Flex align="center" justify="center" gapX="2">
+                            <Text size="2" color="gray">
+                                { t('Paused') }
+                            </Text>
+                        </Flex>
+                    )}
+                    {!isOnline && !isHalted && (
+                        <Flex align="center" justify="center" gapX="2">
+                            <Spinner />
+                            <Text size="2" color="gray">
+                                { t('Reconnecting...') }
+                            </Text>
+                        </Flex>
+                    )}
+                    {isOnline && !isHalted && <HeaderTrailCenter width={centerWidth} />}
+                    <Flex ref={rightRef} flexShrink="0">
+                        <HeaderActions>
+                            <ActiveScene />
+                            <WizardTrigger />
+                            <HeaderTrailActions />
+                            <HeaderTrailNavigation />
+                            <Menu />
+                        </HeaderActions>
+                    </Flex>
                 </Flex>
-                {isHalted && (
-                    <Flex align="center" justify="center" gapX="2">
-                        <Text size="2" color="gray">
-                            { t('Paused') }
-                        </Text>
-                    </Flex>
-                )}
-                {!isOnline && !isHalted && (
-                    <Flex align="center" justify="center" gapX="2">
-                        <Spinner />
-                        <Text size="2" color="gray">
-                            { t('Reconnecting...') }
-                        </Text>
-                    </Flex>
-                )}
-                {isOnline && !isHalted && <HeaderTrailCenter />}
-                <HeaderActions>
-                    <ActiveScene />
-                    <WizardTrigger />
-                    <HeaderTrailActions />
-                    <HeaderTrailNavigation />
-                    <Menu />
-                </HeaderActions>
-            </Flex>
-        </header>
+            </header>
+            {withTabsRow && <HeaderTrailCenterRow />}
+        </>
     );
 };
 

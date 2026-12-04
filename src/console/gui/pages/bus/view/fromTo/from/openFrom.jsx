@@ -13,9 +13,9 @@ import { ICON_STYLE } from '../../../../../helpers/values';
 import { FallbackBusIcon, useFallbackBusColor, useFallbackBusIcon } from '../../../../../components/fallback';
 import {
     BusIconName, BusStereoIconName,
-    formatBusIdentifierShort, formatBusStereoIdentifierShort,
     useBusEditDisplayName,
 } from '../../name';
+import { useVocabulary } from '../../../../../components/language/vocabulary';
 import Solo from '../../solo';
 import Mute from '../../mute';
 import { BUS_IDENTIFIER_ROAM_ID, EDIT_ROAM_ID, focusRoamAttrs } from '../../../../../helpers/hotkeys/focusRoam';
@@ -27,6 +27,8 @@ const TRUNCATE_TEXT_STYLE = {
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     minWidth: 0,
+    // Stacked under the icon, the text is as wide as its content unless capped.
+    maxWidth: '100%',
 };
 
 
@@ -74,17 +76,18 @@ const SourceMute = ({ busIdFrom }) => (
 );
 
 
-const useSourceBusNavigate = (busIdFrom) => {
+const useSourceBusNavigate = (busIdFrom, tab) => {
     const navigate = useNavigate();
     return useCallback((e) => {
         e.stopPropagation();
-        navigate(buildBusPath(busIdFrom));
-    }, [navigate, busIdFrom]);
+        navigate(buildBusPath(busIdFrom, tab));
+    }, [navigate, busIdFrom, tab]);
 };
 
 
 const useSourceBusIdentifierLabel = (busIdFrom, { singular = false } = {}) => {
     const { get } = useBusOptions();
+    const { identifierShort, stereoIdentifierShort } = useVocabulary();
     const option = useMemo(() => get(busIdFrom), [get, busIdFrom]);
     const {
         has: stereoLinkHas, value: stereoLinkValue, pair: stereoLinkPair,
@@ -98,14 +101,16 @@ const useSourceBusIdentifierLabel = (busIdFrom, { singular = false } = {}) => {
     return useMemo(() => {
         if (!option) return null;
         if (stereoLinked && pairOption && !singular) {
-            return formatBusStereoIdentifierShort(option.type, option.number, pairOption.number);
+            return stereoIdentifierShort(option.type, option.number, pairOption.number);
         }
-        return formatBusIdentifierShort(option.type, option.number);
-    }, [option, stereoLinked, pairOption, singular]);
+        return identifierShort(option.type, option.number);
+    }, [option, stereoLinked, pairOption, singular, identifierShort, stereoIdentifierShort]);
 };
 
 
-const SourceBusNameLink = ({ busIdFrom, truncate = false, showIdentifier = false }) => {
+const SourceBusNameLink = ({
+    busIdFrom, truncate = false, showIdentifier = false, hideIcon = false, tab,
+}) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize, subTextFontSize } = useUiSize();
@@ -120,9 +125,9 @@ const SourceBusNameLink = ({ busIdFrom, truncate = false, showIdentifier = false
 
     const displayName = useBusEditDisplayName(busIdFrom, { stereoLinked, stereoLinkPair });
     const identifierLabel = useSourceBusIdentifierLabel(busIdFrom);
-    const onViewClick = useSourceBusNavigate(busIdFrom);
+    const onViewClick = useSourceBusNavigate(busIdFrom, tab);
 
-    const showIcon = iconHas && iconValue && iconValue !== 'none';
+    const showIcon = !hideIcon && iconHas && iconValue && iconValue !== 'none';
 
     const wrapIfTruncate = content => (truncate ? (
         <Flex width="100%" minWidth="0" justify="center">
@@ -131,10 +136,16 @@ const SourceBusNameLink = ({ busIdFrom, truncate = false, showIdentifier = false
     ) : content);
 
     const nameContent = useMemo(() => (
-        <Flex align="center" gap="1" minWidth="0" style={truncate ? { maxWidth: '100%' } : undefined}>
+        <Flex
+            direction={truncate ? 'column' : 'row'}
+            align="center"
+            gap="1"
+            minWidth="0"
+            style={truncate ? { maxWidth: '100%' } : undefined}
+        >
             {showIcon && (
                 <Flex flexShrink="0" style={{ lineHeight: 0 }}>
-                    <FallbackBusIcon busId={busIdFrom} color={color} />
+                    <FallbackBusIcon width="16" height="16" busId={busIdFrom} color={color} />
                 </Flex>
             )}
             <Text size={textSize} style={truncate ? TRUNCATE_TEXT_STYLE : undefined}>
@@ -227,6 +238,7 @@ const SourceBusEditButton = ({ busIdFrom }) => {
 
 const SourceViewBus = ({
     busIdFrom, compact = false, size: sizeProp, focusRoam = BUS_IDENTIFIER_ROAM_ID, singular = false,
+    tab,
 }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
@@ -234,7 +246,7 @@ const SourceViewBus = ({
     const { value: color } = useFallbackBusColor(busIdFrom, 'gray');
     const label = useSourceBusIdentifierLabel(busIdFrom, { singular });
 
-    const onViewClick = useSourceBusNavigate(busIdFrom);
+    const onViewClick = useSourceBusNavigate(busIdFrom, tab);
 
     if (!label) return null;
 
@@ -260,14 +272,14 @@ const SourceViewBus = ({
 
 
 const SourceBusUnsetNameArea = ({
-    busIdFrom, truncate = false, showIdentifier = false,
+    busIdFrom, truncate = false, showIdentifier = false, tab,
 }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize, subTextFontSize } = useUiSize();
     const { value: color } = useFallbackBusColor(busIdFrom, 'gray');
     const identifierLabel = useSourceBusIdentifierLabel(busIdFrom);
-    const onViewClick = useSourceBusNavigate(busIdFrom);
+    const onViewClick = useSourceBusNavigate(busIdFrom, tab);
 
     const wrapIfTruncate = content => (truncate ? (
         <Flex width="100%" minWidth="0" justify="center">
@@ -306,7 +318,9 @@ const SourceBusUnsetNameArea = ({
 };
 
 
-const SourceBusNameArea = ({ busIdFrom, truncate = false, showIdentifier = false }) => {
+const SourceBusNameArea = ({
+    busIdFrom, truncate = false, showIdentifier = false, hideIcon = false, tab,
+}) => {
     const {
         has: stereoLinkHas, value: stereoLinkValue, pair: stereoLinkPair,
     } = useBusStereoLink(busIdFrom);
@@ -322,6 +336,7 @@ const SourceBusNameArea = ({ busIdFrom, truncate = false, showIdentifier = false
                 busIdFrom={busIdFrom}
                 truncate={truncate}
                 showIdentifier={showIdentifier}
+                tab={tab}
             />
         );
     }
@@ -331,6 +346,8 @@ const SourceBusNameArea = ({ busIdFrom, truncate = false, showIdentifier = false
             busIdFrom={busIdFrom}
             truncate={truncate}
             showIdentifier={showIdentifier}
+            hideIcon={hideIcon}
+            tab={tab}
         />
     );
 };

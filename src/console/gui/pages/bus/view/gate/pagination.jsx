@@ -15,6 +15,10 @@ const defaultTabs = [
     'Envelope',
 ];
 
+const SHOWN_STYLE = { display: 'contents' };
+
+const HIDDEN_STYLE = { display: 'none' };
+
 
 // Variables
 const Context = createContext({});
@@ -109,8 +113,12 @@ export const PaginationNext = () => {
 };
 
 
+// Hidden, not unmounted: a page mounted on demand shows empty until its values arrive.
 export const PaginationContents = ({ tab, children }) => {
     const { tab: currentTab } = usePagination();
-    if (tab !== currentTab) return null;
-    return children;
+    return (
+        <div style={tab === currentTab ? SHOWN_STYLE : HIDDEN_STYLE}>
+            { children }
+        </div>
+    );
 };

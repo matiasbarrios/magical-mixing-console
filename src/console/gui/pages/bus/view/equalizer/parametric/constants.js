@@ -5,7 +5,6 @@
 export const SAMPLE_RATE = 88200;
 
 
-// Discrete points for curves
 export const DISCRETE_POINTS = 100;
 
 
@@ -25,11 +24,9 @@ export const RTA_DB_MINIMUM = -100;
 export const RTA_DB_MAXIMUM = 0;
 
 
-// Spectrum
 export const SPECTRUM_LENGTH = 100;
 
 
-// Colors
 export const COLORS = {
     axis: 'var(--gray-a5)',
     zeroLine: 'var(--gray-a8)',
@@ -46,7 +43,6 @@ export const COLORS = {
 };
 
 
-// Font
 export const FONT = {
     size: '10px',
     color: 'var(--gray-a9)',

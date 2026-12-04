@@ -9,7 +9,7 @@ import { useFxNameTranslated } from './name';
 
 
 // Exported
-const ViewFx = ({ fxId }) => {
+const ViewFx = ({ fxId, children }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize } = useUiSize();
@@ -35,6 +35,7 @@ const ViewFx = ({ fxId }) => {
             mx="1.5"
         >
             { name }
+            { children }
         </Button>
     );
 };

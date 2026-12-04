@@ -1,6 +1,8 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
-import { Button, Dialog, Flex, Separator } from '@radix-ui/themes';
+import {
+    Button, Dialog, Flex, Separator, Text,
+} from '@radix-ui/themes';
 import {
     useBusName, useBusOptions, useBusReset, useDevice,
 } from '@magical-mixing/mixers-react';
@@ -12,14 +14,15 @@ import {
 } from '../../../components/base/labelControlTable';
 import { useFallbackBusIcon, useFallbackBusColor } from '../../../components/fallback';
 import { useUiSize } from '../../../components/theme';
-import { formatBusIdentifierShort, NameEdit } from './name';
+import { useVocabulary } from '../../../components/language/vocabulary';
+import { NameEdit } from './name';
 import { ColorSelect } from './color';
 import { IconSelect } from './icon';
 import MoveTo from './moveTo';
 
 
 // Internal
-const ClearBusFooter = ({ busId, onClear, busy }) => {
+const RestoreButton = ({ busId, onClear, busy }) => {
     const { t } = useLanguage();
     const { textSize } = useUiSize();
     const { disabled } = useDevice();
@@ -35,7 +38,7 @@ const ClearBusFooter = ({ busId, onClear, busy }) => {
     }, [reset, setIcon, setColor, onClear]);
 
     return (
-        <Flex justify="end" width="100%">
+        <Flex justify="end" flexGrow="1">
             <Alert
                 onAccept={doClear}
                 accept={t('Restore bus')}
@@ -62,13 +65,16 @@ const ClearBusFooter = ({ busId, onClear, busy }) => {
 // Exported
 export default ({ busId, open, onOpenChange }) => {
     const { t } = useLanguage();
+    const { identifierShort } = useVocabulary();
+    const { textSize } = useUiSize();
     const [moveBusy, setMoveBusy] = useState(false);
+    const [moveError, setMoveError] = useState(null);
     const { has, value, set } = useBusName(busId);
     const { get } = useBusOptions();
     const bus = useMemo(() => get(busId), [busId, get]);
     const title = useMemo(() => (
-        bus ? formatBusIdentifierShort(bus.type, bus.number) : null
-    ), [bus]);
+        bus ? identifierShort(bus.type, bus.number) : null
+    ), [bus, identifierShort]);
 
     const onIconSelected = useCallback((newIcon, oldIcon) => {
         if (newIcon?.id === 'none') return;
@@ -77,10 +83,15 @@ export default ({ busId, open, onOpenChange }) => {
         if (has) set(t(newIcon.name));
     }, [has, value, set, t]);
 
-    const dialogClose = useCallback(() => { onOpenChange(false); }, [onOpenChange]);
+    const onOpenChangeAndReset = useCallback((v) => {
+        if (!v) setMoveError(null);
+        onOpenChange(v);
+    }, [onOpenChange]);
+
+    const dialogClose = useCallback(() => { onOpenChangeAndReset(false); }, [onOpenChangeAndReset]);
 
     return (
-        <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog.Root open={open} onOpenChange={onOpenChangeAndReset}>
             <Dialog.Content aria-describedby={undefined}>
                 <DialogHeader>
                     { title }
@@ -89,10 +100,22 @@ export default ({ busId, open, onOpenChange }) => {
                     <IconSelect busId={busId} onSelected={onIconSelected} />
                     <ColorSelect busId={busId} />
                     <NameEdit busId={busId} onEnter={dialogClose} />
-                    <MoveTo busId={busId} onMoved={dialogClose} onBusy={setMoveBusy} />
                 </LabelControlTable.List>
                 <Separator size="4" my="4" />
-                <ClearBusFooter busId={busId} onClear={dialogClose} busy={moveBusy} />
+                <Flex align="center" gapX="3" wrap="wrap" gapY="2">
+                    <MoveTo
+                        busId={busId}
+                        onDone={dialogClose}
+                        onBusy={setMoveBusy}
+                        onError={setMoveError}
+                    />
+                    <RestoreButton busId={busId} onClear={dialogClose} busy={moveBusy} />
+                </Flex>
+                {!!moveError && (
+                    <Text as="p" size={textSize} color="red" mt="3">
+                        { moveError }
+                    </Text>
+                )}
             </Dialog.Content>
         </Dialog.Root>
     );

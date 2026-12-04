@@ -11,7 +11,8 @@ describe('bus gate and compressor thresholds', () => {
 
     it('round-trips log-scaled values', async () => {
         const device = await connectToVirtualX18();
-        const busId = 2;
+        // Channel 8, a guitar with its gate and compressor left at rest
+        const busId = 7;
         const { bus } = device.features;
 
         try {

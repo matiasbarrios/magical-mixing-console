@@ -14,6 +14,7 @@ import Link from '../../base/link';
 import { HeaderIconButton } from '../header/iconButton';
 import InstancePicker, { hasHeaderTrailInstancePicker } from './instance/picker';
 import { HeaderTrailContext } from './context';
+import { headerTabsRowHeight, useHeaderTabsRow } from './hooks/useHeaderTabsRow';
 
 
 // Constants
@@ -32,15 +33,26 @@ const instanceStyle = {
 };
 
 
-const headerCenterStyle = {
+const headerCenterStyle = width => ({
     position: 'absolute',
     left: '50%',
     transform: 'translateX(-50%)',
-    width: 'min(calc(100dvw - 260px), 720px)',
-    maxWidth: 'min(calc(100dvw - 260px), 720px)',
+    width: `${width}px`,
+    maxWidth: `${width}px`,
     minWidth: 0,
     overflow: 'hidden',
     pointerEvents: 'auto',
+});
+
+
+const headerTabsRowStyle = {
+    userSelect: 'none',
+    flexShrink: 0,
+    height: headerTabsRowHeight,
+    padding: '0 16px',
+    minWidth: 0,
+    overflow: 'hidden',
+    boxShadow: '0 1px var(--gray-a4)',
 };
 
 
@@ -116,15 +128,32 @@ export const HeaderTrailActions = () => {
 };
 
 
-export const HeaderTrailCenter = () => {
+export const HeaderTrailCenter = ({ width }) => {
     const { disabled } = useDevice();
     const { headerTrail } = useHeaderTrail();
+    const { rowMode } = useHeaderTabsRow();
 
     if (disabled) return null;
+    if (rowMode) return null;
     if (!headerTrail?.center) return null;
+    if (!width) return null;
 
     return (
-        <Flex align="center" justify="center" style={headerCenterStyle}>
+        <Flex align="center" justify="center" style={headerCenterStyle(width)}>
+            { headerTrail.center }
+        </Flex>
+    );
+};
+
+
+export const HeaderTrailCenterRow = () => {
+    const { headerTrail } = useHeaderTrail();
+    const { rowShown } = useHeaderTabsRow();
+
+    if (!rowShown) return null;
+
+    return (
+        <Flex align="center" justify="center" style={headerTabsRowStyle}>
             { headerTrail.center }
         </Flex>
     );

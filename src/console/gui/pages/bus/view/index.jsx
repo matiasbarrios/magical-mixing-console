@@ -7,10 +7,11 @@ import {
     useBusCompressor,
     useBusEqualizer,
     useBusFromOptions,
+    useBusFeedsFx,
     useBusFx,
     useBusFxId,
     useBusGate,
-    useBusInput,
+    useBusSource,
     useBusInsert,
     useBusInsertFx,
     useBusLevel,
@@ -38,15 +39,16 @@ import {
     useFallbackBusColor, useFallbackBusesSorted, useFallbackBusDca, useFallbackBusMg,
 } from '../../../components/fallback';
 import { useLanguage } from '../../../components/language';
-import { useEntityViewLayout } from '../../../components/theme';
+import { EntityViewLayoutOverride, useEntityViewLayout } from '../../../components/theme';
 import { buildBusPath, useBusViewTab } from './useBusViewTab';
 import From from './fromTo/from';
-import Input from './input';
+import Source from './source';
 import To from './fromTo/to';
 import Gate from './gate';
 import Equalizer from './equalizer';
 import Compressor from './compressor';
 import Fx from './fx';
+import FxFed from './fxFed';
 import Insert from './insert';
 import Outputs from './outputs';
 import Monitor from './monitor';
@@ -85,7 +87,7 @@ const BusTabs = ({ bus }) => {
     const { has: fxIdHas, options: fxIdOptions } = useBusFxId(bus.id);
     const { has: insertHas } = useBusInsert(bus.id);
     const { has: insertFxHas, options: insertFxOptions } = useBusInsertFx(bus.id);
-    const { has: inputHas } = useBusInput(bus.id);
+    const { has: sourceHas } = useBusSource(bus.id);
     const { has: monitorHas } = useBusMonitor(bus.id);
     const { has: levelHas } = useBusLevel(bus.id);
     const { has: panHas } = useBusPan(bus.id);
@@ -112,10 +114,14 @@ const BusTabs = ({ bus }) => {
     const insertTab = useMemo(() => insertHas && insertFxHas && insertFxOptions.length > 0,
         [insertHas, insertFxHas, insertFxOptions.length]);
 
-    const fxTab = useMemo(() => fxHas && fxIdHas && fxIdOptions.length > 0,
+    const fxOwnTab = useMemo(() => fxHas && fxIdHas && fxIdOptions.length > 0,
         [fxHas, fxIdHas, fxIdOptions.length]);
 
-    const inputTab = useMemo(() => inputHas, [inputHas]);
+    const { fxIds: fedFxIds } = useBusFeedsFx(bus.id);
+
+    const fxTab = useMemo(() => fxOwnTab || fedFxIds.length > 0, [fxOwnTab, fedFxIds.length]);
+
+    const sourceTab = useMemo(() => sourceHas, [sourceHas]);
 
     const hasQuickActions = useMemo(() => polarityHas || stereoLinkHas || muteHas
         || soloHas === true,
@@ -123,6 +129,9 @@ const BusTabs = ({ bus }) => {
 
     const generalTab = useMemo(() => levelHas || panHas || hasQuickActions,
         [levelHas, panHas, hasQuickActions]);
+
+    // The monitor's reception has no levels, so its columns would be all gap
+    const receptionVertical = isVerticalLayout && bus.type !== 'monitor';
 
     const sideFaderLayout = useMemo(() => levelHas && (
         isVerticalLayout || isXSLandscape
@@ -135,7 +144,7 @@ const BusTabs = ({ bus }) => {
 
     const tabs = useMemo(() => {
         const res = [];
-        if (inputTab) res.push({ id: 'input', label: t('Input') });
+        if (sourceTab) res.push({ id: 'source', label: t('Source') });
         if (fromTab) res.push({ id: 'from', label: t('Reception') });
         if (toTab) res.push({ id: 'to', label: t('Sends') });
         if (equalizerHas) res.push({ id: 'eq', label: t('Equalizer') });
@@ -150,15 +159,15 @@ const BusTabs = ({ bus }) => {
         return res;
     }, [
         fromTab, toTab, gateHas, equalizerHas, compressorHas, fxTab,
-        insertTab, inputTab, outputsTab, monitorHas, mgTab, dcaTab, t,
+        insertTab, sourceTab, outputsTab, monitorHas, mgTab, dcaTab, t,
     ]);
 
     const defaultTab = useMemo(() => {
-        if (inputTab) return 'input';
+        if (sourceTab) return 'source';
         if (fromTab) return 'from';
         if (toTab) return 'to';
         return tabs[0]?.id;
-    }, [inputTab, fromTab, toTab, tabs]);
+    }, [sourceTab, fromTab, toTab, tabs]);
 
     const { tabActive, onTabChange } = useBusViewTab({
         busId: bus.id,
@@ -203,19 +212,21 @@ const BusTabs = ({ bus }) => {
             tabPanelMt="3"
             hideTabBar
         >
-            {inputTab && tabActive === 'input' && (
+            {sourceTab && tabActive === 'source' && (
                 <ConditionalScrollY>
-                    <Input busId={bus.id} />
+                    <Source busId={bus.id} />
                 </ConditionalScrollY>
             )}
             {fromTab && tabActive === 'from' && (
-                isVerticalLayout ? (
+                receptionVertical ? (
                     <TabPanelFill>
                         <From busId={bus.id} />
                     </TabPanelFill>
                 ) : (
                     <ConditionalScrollY>
-                        <From busId={bus.id} />
+                        <EntityViewLayoutOverride layout="horizontal">
+                            <From busId={bus.id} />
+                        </EntityViewLayoutOverride>
                     </ConditionalScrollY>
                 )
             )}
@@ -236,7 +247,7 @@ const BusTabs = ({ bus }) => {
             )}
             {fxTab && tabActive === 'fx' && (
                 <ConditionalScrollY>
-                    <Fx busId={bus.id} />
+                    {fxOwnTab ? <Fx busId={bus.id} /> : <FxFed fxIds={fedFxIds} />}
                 </ConditionalScrollY>
             )}
             {toTab && tabActive === 'to' && (

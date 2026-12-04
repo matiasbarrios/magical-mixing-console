@@ -1,0 +1,83 @@
+/* The app icon says that values are still arriving, and it has to say it while the main
+   thread is busy drawing them. A mask moved by a keyframe runs on the compositor and keeps
+   going through a blocked frame; anything driven from React or requestAnimationFrame would
+   stutter at exactly the moment it is on screen.
+
+   The mask multiplies with the icon's own alpha, so the band follows the drawn shape and
+   not the box around it. A band travelling across reads as signal coming in; a blink would
+   read as an alarm, which on a console is a different message entirely. */
+
+@keyframes mmc-logo-sweep {
+    /* A percentage position lines the mask's right edge up with the icon's right edge at
+       100%, so running down to 0 walks the bright band from left to right. */
+    from {
+        -webkit-mask-position: 100% 0;
+        mask-position: 100% 0;
+    }
+
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
+}
+
+.mmc-logo-loading {
+    -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.55) 35%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0.55) 65%);
+    mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.55) 35%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0.55) 65%);
+    -webkit-mask-size: 220% 100%;
+    mask-size: 220% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: mmc-logo-sweep 1.6s linear infinite;
+}
+
+/* Nothing moves: the icon just waits a little quieter. */
+@media (prefers-reduced-motion: reduce) {
+    .mmc-logo-loading {
+        -webkit-mask-image: none;
+        mask-image: none;
+        animation: none;
+        opacity: 0.65;
+    }
+}
+
+.mmc-logo-ring {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: flex;
+    padding: 1px;
+    border-radius: 50%;
+    background: var(--color-panel-solid);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.mmc-logo-ring-visible {
+    opacity: 1;
+}
+
+.mmc-loading-ring-track,
+.mmc-loading-ring-arc {
+    fill: none;
+    stroke-width: 2.5;
+}
+
+.mmc-loading-ring-track {
+    stroke: var(--gray-a5);
+}
+
+/* Linear over the device's sampling interval (250 ms), so each step runs into the next. */
+.mmc-loading-ring-arc {
+    stroke: var(--accent-9);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.25s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mmc-logo-ring,
+    .mmc-loading-ring-arc {
+        transition: none;
+    }
+}

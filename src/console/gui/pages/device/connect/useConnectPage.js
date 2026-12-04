@@ -11,12 +11,15 @@ import { platformGet } from '../../../platform';
 import { isValidIP, isValidPort } from '../../../helpers/values';
 import { filterDuplicateLocalhostDevices } from '../../../helpers/foundDevices';
 import getUdpErrorMessage from './udpError';
+import { manualAddressRecall, manualAddressRemember } from './manualAddress';
 
 
 // Internal
 const demoIp = '127.0.0.1';
-const demoPort = 10024;
+// Each family answers search on its own port, so a demo has to listen where its driver looks
+const demoPorts = { x18: 10024, xr12: 10024, x32: 10023 };
 const demoSuggestDelay = 3 * 1000;
+const localNetworkRecheckInterval = 3 * 1000;
 
 
 // Exported
@@ -26,10 +29,9 @@ export default () => {
     const { hapticsTrigger } = useHaptics();
     const { devices, deviceAdd, devicesHas } = useDevices();
     const {
-        found, searchInIPPort, searchStart, searchStop, getFound,
+        found, blocked, searchInIPPort, searchStart, searchStop, getFound,
     } = useSearch();
 
-    // Network state
     const [networkOnline, setNetworkOnline] = useState(!!navigator.onLine);
 
     const networkStateUpdate = useCallback(async () => {
@@ -46,21 +48,50 @@ export default () => {
         };
     }, [networkStateUpdate]);
 
-    // Page state
     const [searching, setSearching] = useState(false);
     const [manualMode, setManualMode] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [notFoundManually, setNotFoundManually] = useState(false);
     const [suggestRunDemo, setSuggestRunDemo] = useState(false);
 
-    const [ip, setIP] = useState('');
+    const manualAddress = useMemo(() => manualAddressRecall(), []);
+    const [ip, setIP] = useState(manualAddress?.ip ?? '');
     const [ipError, setIPError] = useState(null);
-    const [port, setPort] = useState('');
+    const [port, setPort] = useState(manualAddress?.port ?? '');
     const [portError, setPortError] = useState(null);
     const [connectError, setConnectError] = useState(null);
     const connectErrorLastRef = useRef(null);
     const [demoMessage, setDemoMessage] = useState(null);
     const demoMessageTimerRef = useRef(null);
+
+    const reportConnectError = useCallback((error) => {
+        const message = getUdpErrorMessage(error, t);
+        if (!message) return;
+        // After the screen change clears the previous message.
+        setTimeout(() => {
+            if (connectErrorLastRef.current === message) return;
+            connectErrorLastRef.current = message;
+            setConnectError(message);
+        }, 0);
+    }, [t]);
+
+    const [localNetworkDenied, setLocalNetworkDenied] = useState(false);
+
+    const localNetworkCheck = useCallback(async () => {
+        const { localNetworkAccess } = platformGet();
+        if (!localNetworkAccess) return;
+        setLocalNetworkDenied(await localNetworkAccess() === 'denied');
+    }, []);
+
+    const openLocalNetworkSettings = useCallback(async () => {
+        await platformGet().localNetworkSettingsOpen?.();
+    }, []);
+
+    useEffect(() => {
+        if (!localNetworkDenied) return undefined;
+        const timer = setInterval(localNetworkCheck, localNetworkRecheckInterval);
+        return () => clearInterval(timer);
+    }, [localNetworkDenied, localNetworkCheck]);
 
     const stateRef = useRef({});
     useEffect(() => {
@@ -99,11 +130,16 @@ export default () => {
         setManualMode(false);
         setSearching(true);
         setSuggestRunDemo(false);
-        await searchStart();
+        try {
+            await searchStart();
+        } catch (error) {
+            reportConnectError(error);
+        }
+        localNetworkCheck();
         setTimeout(() => {
             setSuggestRunDemo(true);
         }, demoSuggestDelay);
-    }, [searchStart]);
+    }, [searchStart, reportConnectError, localNetworkCheck]);
 
     const switchToManualMode = useCallback(async () => {
         setManualMode(true);
@@ -147,23 +183,30 @@ export default () => {
         setNotFoundManually(false);
         setConnecting(true);
 
-        await searchInIPPort(ip, port, async (data) => {
-            try {
-                const device = await getFound(data.ip, data.port);
-                await device.connect();
-                deviceAdd(device);
-                await hapticsTrigger();
-                navigate('/', { replace: true });
-            } catch {
+        try {
+            await searchInIPPort(ip, port, async (data) => {
+                try {
+                    const device = await getFound(data.ip, data.port);
+                    await device.connect();
+                    deviceAdd(device);
+                    manualAddressRemember(ip, port);
+                    await hapticsTrigger();
+                    navigate('/', { replace: true });
+                } catch {
+                    setNotFoundManually(true);
+                    setConnecting(false);
+                }
+            }, async () => {
                 setNotFoundManually(true);
                 setConnecting(false);
-            }
-        }, async () => {
+            });
+        } catch (error) {
+            reportConnectError(error);
             setNotFoundManually(true);
             setConnecting(false);
-        });
+        }
     }, [searchInIPPort, ip, port, getFound, devicesHas, connecting,
-        deviceAdd, navigate, hapticsTrigger, t]);
+        deviceAdd, navigate, hapticsTrigger, t, reportConnectError]);
 
     const onInputsForManualEnter = useCallback(async (e) => {
         if (e.key === 'Enter') await tryToConnectManually();
@@ -191,7 +234,12 @@ export default () => {
             }
             searchStartTimer.current = setTimeout(async () => {
                 setSuggestRunDemo(false);
-                await searchStart();
+                try {
+                    await searchStart();
+                } catch (error) {
+                    reportConnectError(error);
+                }
+                localNetworkCheck();
                 setTimeout(() => {
                     setSuggestRunDemo(true);
                 }, demoSuggestDelay);
@@ -204,18 +252,11 @@ export default () => {
             }
         }
         return doSearchStop;
-    }, [networkOnline, searchStart, searchStop]);
+    }, [networkOnline, searchStart, searchStop, reportConnectError, localNetworkCheck]);
 
     useEffect(() => {
         if (content === 'devices-found') hapticsTrigger();
     }, [content, hapticsTrigger]);
-
-    const reportConnectError = useCallback((error) => {
-        const message = getUdpErrorMessage(error, t);
-        if (!message || connectErrorLastRef.current === message) return;
-        connectErrorLastRef.current = message;
-        setConnectError(message);
-    }, [t]);
 
     useEffect(() => {
         const unlistenUdpError = platformGet().onUDPError(reportConnectError);
@@ -262,7 +303,7 @@ export default () => {
 
     const runDemo = useCallback(async (deviceId) => {
         setDemoRunning(true);
-        await platformGet().virtualDeviceRun(deviceId, demoIp, demoPort);
+        await platformGet().virtualDeviceRun(deviceId, demoIp, demoPorts[deviceId]);
         await switchToSearchMode();
     }, [switchToSearchMode]);
 
@@ -275,6 +316,7 @@ export default () => {
         manualMode,
         demoRunning,
         foundVisible,
+        blocked,
         devicesHas,
         ip,
         port,
@@ -285,6 +327,8 @@ export default () => {
         connectError,
         demoMessage,
         suggestRunDemo,
+        localNetworkDenied,
+        openLocalNetworkSettings,
         opened,
         setOpened,
         toggleOpened,

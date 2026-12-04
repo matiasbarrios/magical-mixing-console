@@ -14,7 +14,7 @@ export const useBusOutputAssignmentApply = (busId, outputId) => {
     const { has, set, options } = useOutputSource(resolvedOutputId);
     const { reset: resetOutputsWithBus } = useOutputResetAllWithSource('bus', busId);
 
-    const busSourceOption = useMemo(() => options.find(o => o.type === 'bus' && o.externalId === busId),
+    const busSourceOption = useMemo(() => options.find(o => o.type === 'bus' && o.busId === busId),
         [busId, options]);
 
     const ready = busId !== null

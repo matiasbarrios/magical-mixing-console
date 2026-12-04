@@ -35,7 +35,7 @@ export default ({
                     <Button
                         size={textSize}
                         variant="soft"
-                        color="blue"
+                        color="green"
                         onClick={doSave}
                         disabled={disabled}
                     >

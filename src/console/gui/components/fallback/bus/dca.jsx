@@ -1,7 +1,7 @@
 // Requirements
 import {
     useBusDca, useBusDcaOn, useBusDcaUnassignAllOf,
-    useBusDcaUnassignAllOfAll, useBusMute, useDcaHas,
+    useBusDcaUnassignAllOfAll, useBusMute, useBusToOnMonitorSetMany, useDcaHas,
 } from '@magical-mixing/mixers-react';
 import { useCallback, useContext, useMemo } from 'react';
 import { FallbackContext } from '../context';
@@ -17,6 +17,9 @@ const useFallbackDcaOn = (busId, dcaId) => {
         return dca.buses?.some(id => id === busId);
     }, [busId, dcaId, dcaOptions]);
 
+    const busIds = useMemo(() => [busId], [busId]);
+    const { set: soloBus } = useBusToOnMonitorSetMany(busIds);
+
     const set = useCallback((v) => {
         const r = dcaOptions.find(o => o.id === dcaId);
         if (!r) return;
@@ -25,9 +28,12 @@ const useFallbackDcaOn = (busId, dcaId) => {
             r.buses = r.buses.filter(id => id !== busId);
         } else if (!r.buses.some(id => id === busId) && v) {
             r.buses.push(busId);
+            // A DCA the app keeps solos through its buses, so a bus joining one that is
+            // soloed has to be soloed too
+            if (r.solo) soloBus(true);
         }
         setDcaOptions([...dcaOptions]);
-    }, [busId, dcaId, dcaOptions, setDcaOptions]);
+    }, [busId, dcaId, dcaOptions, setDcaOptions, soloBus]);
 
     const toggle = useCallback(() => {
         set(!value);
@@ -90,9 +96,7 @@ export const useFallbackBusDca = (busId) => {
     const { has: hasDca } = useDcaHas();
     const { has: hasBusDca } = useBusDca(busId);
     const { has: hasBusMute } = useBusMute(busId);
-    // If device does not have dca, it will be available if it has mute
     if (!hasDca) return { has: hasBusMute };
-    // If it does, it has to be enabled for the bus
     return { has: hasBusDca };
 };
 

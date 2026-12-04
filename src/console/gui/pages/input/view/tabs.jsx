@@ -1,7 +1,9 @@
 // Requirements
 import { useMemo } from 'react';
-import { Flex } from '@radix-ui/themes';
-import { useInputGain, useInputPhantom, useOutputOptions } from '@magical-mixing/mixers-react';
+import { Flex, Text } from '@radix-ui/themes';
+import {
+    useInputGain, useInputOptions, useInputPhantom, useOutputOptions,
+} from '@magical-mixing/mixers-react';
 import { useScreen } from '../../../components/base/screen';
 import ConditionalScrollY from '../../../components/base/conditionalScrollY';
 import { useLanguage } from '../../../components/language';
@@ -11,11 +13,13 @@ import {
 } from '../../../components/layout/entity/tabs';
 import HeaderTabBar from '../../../components/layout/entity/headerTabBar';
 import { useHeaderTrailCenter } from '../../../components/layout/headerTrail/hooks/useHeaderTrailCenter';
+import { useCardNote } from '../../patchbay/card';
 import { useInputEdit } from './edit';
 import GeneralTop from './generalTop';
 import GeneralRight from './generalRight';
 import Buses from './buses';
 import Outputs from './outputs';
+import { INPUT_VIEW_TAB_KEY } from './openInput';
 
 
 // Exported
@@ -38,7 +42,7 @@ export default ({ inputId }) => {
 
     const { tabActive, onTabChange } = useEntityTabs({
         tabs,
-        settingsKey: 'input-view-tab',
+        settingsKey: INPUT_VIEW_TAB_KEY,
         defaultTab: 'buses',
     });
 
@@ -63,23 +67,34 @@ export default ({ inputId }) => {
 
     useHeaderTrailCenter(headerTabPicker);
 
-    const generalHeader = useMemo(() => (
-        generalTab && !sideFaderLayout
-            ? (
-                <Flex
-                    flexShrink="0"
-                    width="100%"
-                    minWidth="0"
-                    mt="0"
-                    pb="4"
-                    mb="4"
-                    style={{ borderBottom: '1px solid var(--gray-a4)' }}
-                >
-                    <GeneralTop inputId={inputId} />
+    const { get: inputGet } = useInputOptions();
+    const input = inputGet(inputId);
+    const cardNote = useCardNote('in', Number(input?.number));
+    const showCardNote = input?.type === 'card' && !!cardNote;
+
+    const generalHeader = useMemo(() => {
+        if (showCardNote) {
+            return (
+                <Flex flexShrink="0" width="100%" minWidth="0" pb="3">
+                    <Text size="1" color="gray" wrap="pretty">{ cardNote }</Text>
                 </Flex>
-            )
-            : undefined
-    ), [generalTab, sideFaderLayout, inputId]);
+            );
+        }
+        if (!generalTab || sideFaderLayout) return undefined;
+        return (
+            <Flex
+                flexShrink="0"
+                width="100%"
+                minWidth="0"
+                mt="0"
+                pb="4"
+                mb="4"
+                style={{ borderBottom: '1px solid var(--gray-a4)' }}
+            >
+                <GeneralTop inputId={inputId} />
+            </Flex>
+        );
+    }, [showCardNote, cardNote, generalTab, sideFaderLayout, inputId]);
 
     const tabsShell = (
         <EntityTabsShell

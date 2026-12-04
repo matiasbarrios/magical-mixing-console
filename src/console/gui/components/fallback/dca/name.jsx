@@ -43,7 +43,9 @@ const FallbackName = ({ dcaId, defaultName, children }) => {
 
 
 const DeviceDcaName = ({ dcaId, defaultName, children }) => {
-    const { has, value, set } = useDcaName(dcaId);
+    const {
+        has, value, set, maxLength,
+    } = useDcaName(dcaId);
     if (!has) {
         return (
             <FallbackName dcaId={dcaId} defaultName={defaultName}>
@@ -52,7 +54,7 @@ const DeviceDcaName = ({ dcaId, defaultName, children }) => {
         );
     }
     return children({
-        has, value, set, defaultName,
+        has, value, set, defaultName, maxLength,
     });
 };
 

@@ -5,7 +5,7 @@ import {
     useBusFromOptions, useBusOptions,
 } from '@magical-mixing/mixers-react';
 import { useFallbackBusesSorted, useFallbackDcaOptions } from '../../../../../../components/fallback';
-import { DcaFrom } from '../dca';
+import { DcaFromSoloed } from '../dca';
 import { AddFrom, FromEmptyState, FromEvaluator, FromVisibilityReporter, FromVisibilityScope, ResetFrom } from '../shared';
 import FromRow from './row';
 
@@ -41,6 +41,13 @@ export default ({ busId }) => {
     const hasDcaFrom = isMonitor && dcaOptions.length > 0;
     if (!hasBusFrom && !hasDcaFrom) return null;
 
+    const actions = (
+        <Flex align="center" justify="end" gap="1">
+            <ResetFrom busIdTo={busId} />
+            <AddFrom busIdTo={busId} busIdsFrom={busIdsFrom} />
+        </Flex>
+    );
+
     return (
         <Flex direction="column" gapY="3" width="100%">
             {hasBusFrom && (
@@ -56,6 +63,7 @@ export default ({ busId }) => {
                             ))}
                             {hasVisible ? (
                                 <>
+                                    {isMonitor && actions}
                                     {busIdsFrom.map(busIdFrom => (
                                         <Evaluate
                                             key={busIdFrom}
@@ -63,10 +71,7 @@ export default ({ busId }) => {
                                             busIdTo={busId}
                                         />
                                     ))}
-                                    <Flex align="center" justify="end" gap="1">
-                                        <ResetFrom busIdTo={busId} />
-                                        <AddFrom busIdTo={busId} busIdsFrom={busIdsFrom} />
-                                    </Flex>
+                                    {!isMonitor && actions}
                                 </>
                             ) : (
                                 <FromEmptyState busIdTo={busId} busIdsFrom={busIdsFrom} />
@@ -76,7 +81,7 @@ export default ({ busId }) => {
                 </FromVisibilityScope>
             )}
             {hasDcaFrom && dcaOptions.map(o => (
-                <DcaFrom key={`dca-${o.id}`} dcaId={o.id} />
+                <DcaFromSoloed key={`dca-${o.id}`} dcaId={o.id} />
             ))}
         </Flex>
     );

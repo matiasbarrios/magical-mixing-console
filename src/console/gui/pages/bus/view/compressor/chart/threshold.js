@@ -11,16 +11,13 @@ import {
 
 // Internal
 const pointDragged = (chart, onThresholdChanged, event) => {
-    // Data
     const {
         height, xScale, dbMinimum, dbMaximum, thresholdContainer,
     } = chart;
     let { x } = event;
 
-    // Calculate values
     let threshold = xScale.invert(event.x);
 
-    // Ignore out of range values
     if (threshold < dbMinimum) {
         threshold = dbMinimum;
         x = xScale(threshold);
@@ -59,12 +56,10 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
             .attr('y1', 0)
             .attr('y2', height - TOP_MARGIN - X_AXIS_HEIGHT);
 
-        // Update the threshold button position
         thresholdContainer.select('#compThresholdButton')
             .attr('transform', `translate(${x}, ${thresholdButtonY})`)
             .style('cursor', parameters.disabled ? 'not-allowed' : 'default');
 
-        // Update the threshold label
         thresholdContainer
             .select('#compThreshold text')
             .text(label)
@@ -73,7 +68,6 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
             .style('font-size', FONT.size)
             .style('fill', parameters.disabled ? COLORS.thresholdDisabled : COLORS.thresholdText);
 
-        // Update the icon color
         thresholdContainer
             .select('#compThresholdButton path')
             .attr('fill', parameters.disabled ? COLORS.thresholdDisabled : COLORS.thresholdButtonText);
@@ -81,7 +75,6 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
         return;
     }
 
-    // Creating the line
     const thresholdGroup = thresholdContainer.append('g')
         .attr('id', 'compThreshold')
         .attr('transform', `translate(${x}, 0)`);
@@ -93,7 +86,6 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
         .style('stroke', COLORS.thresholdLine)
         .style('stroke-width', '1px');
 
-    // Add vertical text label
     thresholdGroup.append('text')
         .attr('x', -THRESHOLD_MARGIN)
         .attr('y', x < thresholdTextLineHeight + X_MARGIN + Y_AXIS_LEFT_WIDTH
@@ -107,7 +99,6 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
         .style('fill', parameters.disabled ? COLORS.thresholdDisabled : COLORS.thresholdText)
         .text(label);
 
-    // Creating the dot
     const dotGroup = thresholdContainer.selectAll('#compThresholdButton')
         .data([[threshold, threshold]])
         .enter()
@@ -117,14 +108,12 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
         .attr('transform', d => `translate(${xScale(d[0])}, ${thresholdButtonY})`)
         .style('cursor', parameters.disabled ? 'not-allowed' : 'default');
 
-    // Making it draggable
     const pointElement = thresholdContainer.select('#compThresholdButton');
     pointElement.call(drag().on('start', (event) => {
         if (parameters.disabled) return;
         event.on('drag', (...args) => pointDragged(chart, onThresholdChanged, ...args));
     }));
 
-    // Add the circle
     dotGroup.append('circle')
         .attr('data-accent-color', 'gray')
         .attr('fill', COLORS.thresholdButtonBackground)
@@ -133,7 +122,6 @@ export const createOrUpdateThreshold = (chart, parameters, onThresholdChanged, l
         .style('filter', 'drop-shadow(0px 4px 10px rgba(0, 0, 0, 0.08))')
         .attr('r', 12);
 
-    // Drag icons
     const iconGroup = dotGroup.append('g');
     iconGroup.append('path')
         .attr('d', 'M3.31812 5.818C3.49386 5.64227 3.49386 5.35734 3.31812 5.18161C3.14239 5.00587 2.85746 5.00587 2.68173 5.18161L0.681729 7.18161C0.505993 7.35734 0.505993 7.64227 0.681729 7.818L2.68173 9.818C2.85746 9.99374 3.14239 9.99374 3.31812 9.818C3.49386 9.64227 3.49386 9.35734 3.31812 9.18161L2.08632 7.9498H5.50017C5.7487 7.9498 5.95017 7.74833 5.95017 7.4998C5.95017 7.25128 5.7487 7.0498 5.50017 7.0498H2.08632L3.31812 5.818ZM12.3181 5.18161C12.1424 5.00587 11.8575 5.00587 11.6817 5.18161C11.506 5.35734 11.506 5.64227 11.6817 5.818L12.9135 7.0498H9.50017C9.25164 7.0498 9.05017 7.25128 9.05017 7.4998C9.05017 7.74833 9.25164 7.9498 9.50017 7.9498H12.9135L11.6817 9.18161C11.506 9.35734 11.506 9.64227 11.6817 9.818C11.8575 9.99374 12.1424 9.99374 12.3181 9.818L14.3181 7.818C14.4939 7.64227 14.4939 7.35734 14.3181 7.18161L12.3181 5.18161Z')

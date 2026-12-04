@@ -89,6 +89,7 @@ const ColumnInner = ({ busId, onHas, on, set }) => {
                         busIdFrom={busId}
                         truncate
                         showIdentifier={!isXSLandscape}
+                        tab="dca"
                     />
                 </CenteredRow>
             </Flex>

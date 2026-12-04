@@ -1,7 +1,6 @@
 // Constants
 
 
-// Discrete points for curves
 export const DISCRETE_POINTS = 100;
 
 
@@ -18,7 +17,6 @@ export const Y_AXIS_LEFT_WIDTH = 20;
 export const THRESHOLD_MARGIN = 3;
 
 
-// Colors
 export const COLORS = {
     axis: 'var(--gray-a5)',
     thresholdText: 'var(--accent-a11)',
@@ -33,7 +31,6 @@ export const COLORS = {
 };
 
 
-// Font
 export const FONT = {
     size: '10px',
     color: 'var(--gray-a9)',

@@ -3,9 +3,13 @@ import { useCallback, useContext, useMemo } from 'react';
 import { DeviceContext } from '..';
 
 
+// Constants
+const noOptions = [];
+
+
 // Exported
 export const useBusOptions = () => {
-    const { features: { bus: { options } } } = useContext(DeviceContext);
+    const options = useContext(DeviceContext).features?.bus?.options ?? noOptions;
 
     const types = useMemo(() => [...new Set(options.map(o => o.type))], [options]);
 
@@ -13,7 +17,10 @@ export const useBusOptions = () => {
 
     const get = useCallback(busId => options.find(o => o.id === busId), [options]);
 
-    const mainOne = useMemo(() => options.filter(o => o.type === 'main')[0] || null, [options]);
+    const mainOne = useMemo(() => {
+        const mains = options.filter(o => o.type === 'main');
+        return mains.find(o => o.isDefault) || mains[0] || null;
+    }, [options]);
 
     const soloOne = useMemo(() => options.filter(o => o.type === 'monitor')[0] || null, [options]);
 

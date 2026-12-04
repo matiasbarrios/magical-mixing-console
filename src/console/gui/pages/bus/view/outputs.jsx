@@ -9,6 +9,7 @@ import {
     useOutputSource,
     useOutputSourceDefault,
     useOutputTap,
+    usePatchbayPatchOutIn,
 } from '@magical-mixing/mixers-react';
 import {
     DropdownMenu, Flex, IconButton, Text,
@@ -29,6 +30,7 @@ import Volume from '../../output/view/volume';
 import { DropdownMenuTrigger } from '../../../components/base/dropdownMenuTrigger';
 import { Alert } from '../../../components/base/alert';
 import { DropdownMenuContent, DropdownMenuSubContent } from './../../../components/base/dropdownMenuContent';
+import { PatchOutInRows, AddPatchOutInGroups } from './outputsPatchOutIn';
 
 
 // Internal
@@ -39,11 +41,11 @@ const OutputHasBusAsSource = ({ outputId, busId }) => {
     } = useOutputSource(outputId);
 
     const outputHasBusAsSourceOption = useMemo(() => options
-        .find(o => o.type === 'bus' && o.externalId === busId), [options, busId]);
+        .find(o => o.type === 'bus' && o.busId === busId), [options, busId]);
 
     const sourceAssigned = useMemo(() => get(value), [get, value]);
     const on = useMemo(() => (has && sourceAssigned?.type === 'bus'
-        && sourceAssigned?.externalId === busId), [has, sourceAssigned, busId]);
+        && sourceAssigned?.busId === busId), [has, sourceAssigned, busId]);
 
     const assign = useCallback(() => {
         set(outputHasBusAsSourceOption.id);
@@ -91,11 +93,12 @@ const OutputsPerType = ({ type, busId, outputs }) => {
 const AddOutputs = ({ busId }) => {
     const { t } = useLanguage();
     const { outputs, types } = useBusAddableOutputs(busId);
+    const { has: patchOutInHas } = usePatchbayPatchOutIn();
 
     const [opened, setOpened] = useState(false);
     const toggleOpened = useCallback(() => setOpened(o => !o), []);
 
-    if (!outputs.length) return null;
+    if (!outputs.length && !patchOutInHas) return null;
 
     return (
         <DropdownMenu.Root open={opened} onOpenChange={setOpened}>
@@ -109,6 +112,7 @@ const AddOutputs = ({ busId }) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent size="2">
                 <DropdownMenu.Label>{ t('Add') }</DropdownMenu.Label>
+                <AddPatchOutInGroups busId={busId} />
                 {types.map(type => (
                     <OutputsPerType key={type} type={type} busId={busId} outputs={outputs} />
                 ))}
@@ -158,7 +162,7 @@ const UnassignOutput = ({ outputId, busId }) => {
     const defaultSource = useOutputSourceDefault(outputId);
 
     const canUnassign = useMemo(() => !(
-        defaultSource?.type === 'bus' && defaultSource?.externalId === busId
+        defaultSource?.type === 'bus' && defaultSource?.busId === busId
     ), [defaultSource, busId]);
 
     if (!canUnassign) return null;
@@ -234,14 +238,23 @@ const OutputRow = ({ outputId, busId }) => {
 };
 
 
-const Evaluate = ({ outputId, busId }) => {
+const EvaluateOwn = ({ outputId, busId }) => {
     const { has, value, get } = useOutputSource(outputId);
 
     const source = useMemo(() => get(value), [get, value]);
 
-    if (!has || value === undefined || source?.type !== 'bus' || source?.externalId !== busId) return null;
+    if (!has || value === undefined || source?.type !== 'bus' || source?.busId !== busId) return null;
 
     return <OutputRow outputId={outputId} busId={busId} />;
+};
+
+
+// An Output fed through the Patchbay gets its bus from a PatchOutIn, listed above
+const Evaluate = ({ outputId, busId }) => {
+    const { get: outputGet } = useOutputOptions();
+    const feed = outputGet(outputId)?.feed;
+    if (feed && feed !== 'own') return null;
+    return <EvaluateOwn outputId={outputId} busId={busId} />;
 };
 
 
@@ -251,6 +264,7 @@ export default ({ busId }) => {
 
     return (
         <Flex direction="column" gapY="3" width="100%">
+            <PatchOutInRows busId={busId} />
             {options.map(b => <Evaluate key={b.id} outputId={b.id} busId={busId} />)}
             <Flex align="center" justify="end" gap="1">
                 <ResetOutputs busId={busId} />

@@ -9,7 +9,7 @@ import { useOutputNameTranslated } from './name';
 
 
 // Exported
-export default ({ outputId, mx = '1.5' }) => {
+export default ({ outputId, mx = '1.5', variant = 'ghost' }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize } = useUiSize();
@@ -26,7 +26,7 @@ export default ({ outputId, mx = '1.5' }) => {
     return (
         <Button
             size={textSize}
-            variant="ghost"
+            variant={variant}
             color="gray"
             disabled={disabled}
             onClick={onViewClick}

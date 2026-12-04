@@ -30,7 +30,6 @@ const outputGainGet = (inputGain, parameters) => {
     const kneeStart = threshold - (knee / 2);
     const kneeEnd = threshold + (knee / 2);
 
-    // Compressor mode
     if (mode === 'Compressor') {
         // Below threshold (and soft knee range)
         if (inputGain <= kneeStart) return inputGain + makeupGain;
@@ -52,7 +51,6 @@ const outputGainGet = (inputGain, parameters) => {
         return threshold + ((inputGain - threshold) / ratio) + makeupGain;
     }
 
-    // Expander mode
     if (mode === 'Expander') {
         if (inputGain >= kneeEnd) return inputGain + makeupGain;
 
@@ -99,12 +97,10 @@ export const createResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Build the function for creating the line
     chart.resultLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]));
 
-    // Creating the line
     resultContainer.selectAll('#compLineResult')
         .data([points])
         .enter()
@@ -123,7 +119,6 @@ export const updateResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Creating the line
     resultContainer.selectAll('#compLineResult')
         .data([points])
         .attr('d', resultLine);

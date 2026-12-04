@@ -24,7 +24,6 @@ import { useUiSize } from '../../../../../components/theme';
 import { DropdownSelect } from '../../../../../components/base/dropdownSelect';
 import { isMobile } from '../../../../../platform';
 import { createChart, updateChart } from './chart';
-import { SPECTRUM_LENGTH } from './constants';
 import {
     computeParameterModalPosition,
     MODAL_DEFAULT_HEIGHT,
@@ -33,13 +32,12 @@ import {
 import { createParameters, updateParameter } from './parameter';
 import { createResult, updateResult } from './result';
 import { updateRTA } from './rta';
-import { updateSpectrum } from './spectrum';
+import { addSpectrumRow, clearSpectrum } from './spectrum';
 
 
 // Internal
 const RtaValues = ({ busId, chart }) => {
     const { value } = useBusRTA(busId);
-    const spectrum = useRef(null);
     const { spectrumActive } = useEqualizer();
 
     useEffect(() => {
@@ -47,28 +45,11 @@ const RtaValues = ({ busId, chart }) => {
         updateRTA(chart, value || []);
     }, [chart, value]);
 
-    // Initialize and destroy the spectrum data
-    useEffect(() => {
-        spectrum.current = [];
-        return () => {
-            spectrum.current = null;
-        };
-    }, [busId]);
+    useEffect(() => () => { clearSpectrum(chart); }, [chart, busId]);
 
-    // Save spectrum data
     useEffect(() => {
-        if (!spectrumActive) {
-            spectrum.current = [];
-        }
-        // If max length reached, remove last element
-        if (spectrum.current.length >= SPECTRUM_LENGTH) {
-            spectrum.current = spectrum.current.slice(0, SPECTRUM_LENGTH);
-        }
-        // Add the new value at the beginning
-        if (spectrumActive && value) {
-            spectrum.current.unshift(value);
-        }
-        updateSpectrum(chart, spectrum.current);
+        if (!spectrumActive) clearSpectrum(chart);
+        else if (value) addSpectrumRow(chart, value);
     }, [chart, value, spectrumActive]);
 
     return null;
@@ -491,10 +472,8 @@ const Chart = ({ busId, height }) => {
         createResult(chartRef.current, parametersRef.current);
     }, [options, dbRange, rtaMin]);
 
-    // On load
     useEffect(() => {
         createRefs();
-        // Destroy the chart on leave
         return () => {
             chartRef.current = null;
             setChart(null);
@@ -506,7 +485,6 @@ const Chart = ({ busId, height }) => {
         };
     }, [busId, createRefs]);
 
-    // On resize
     useEffect(() => {
         const element = equalizerRef.current;
         if (!element) return undefined;
@@ -532,7 +510,6 @@ const Chart = ({ busId, height }) => {
         };
     }, [createRefs]);
 
-    // On disabled
     useEffect(() => {
         if (!chart?.created) return;
         chart.disabled = disabled || (onHas && !on);

@@ -90,9 +90,7 @@ export const useFallbackBusMg = (busId) => {
     const { has: hasMg } = useMgHas();
     const { has: hasBusMg } = useBusMg(busId);
     const { has: hasBusMute } = useBusMute(busId);
-    // If device does not have mg, it will be available if it has mute
     if (!hasMg) return { has: hasBusMute };
-    // If it does, it has to be enabled for the bus
     return { has: hasBusMg };
 };
 

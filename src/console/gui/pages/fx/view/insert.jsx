@@ -43,7 +43,7 @@ const BusSelectLabel = ({
 
 const InsertSideControl = ({
     t, translateOption, selected, selectedOption, onChange, nullOptions, otherOptions, hideOptions,
-    controlSize = '2', inline = false,
+    controlSize = '2', inline = false, missing = false,
 }) => {
     const displayValue = useMemo(() => (
         <BusSelectLabel
@@ -65,7 +65,7 @@ const InsertSideControl = ({
 
     const select = (
         <DropdownSelect.Root set={onChange}>
-            <DropdownSelect.Trigger square size={controlSize} variant="soft" color="gray">
+            <DropdownSelect.Trigger square size={controlSize} variant="soft" color={missing ? 'amber' : 'gray'}>
                 { displayValue }
             </DropdownSelect.Trigger>
             <DropdownSelect.Content>
@@ -100,7 +100,9 @@ const InsertSideControl = ({
 };
 
 
-const InsertSideSelect = ({ side, controlSize = '2', inline = false }) => {
+const InsertSideSelect = ({
+    side, controlSize = '2', inline = false, missing = false,
+}) => {
     const { t, translateOption } = useLanguage();
 
     const {
@@ -121,12 +123,20 @@ const InsertSideSelect = ({ side, controlSize = '2', inline = false }) => {
             hideOptions={hideOptions}
             controlSize={controlSize}
             inline={inline}
+            missing={missing}
         />
     );
 };
 
 
-const InsertSide = ({ title, side, controlSize = '2' }) => {
+// One side alone is fine: a mono bus takes only one.
+const noBus = (left, right) => [left, right]
+    .every(side => !side.has || side.value === null);
+
+
+const InsertSide = ({
+    title, side, controlSize = '2', missing = false,
+}) => {
     const { t } = useLanguage();
 
     if (!side.has) return null;
@@ -139,7 +149,7 @@ const InsertSide = ({ title, side, controlSize = '2' }) => {
                 </Label>
             </LabelControlTable.Cell>
             <LabelControlTable.Cell>
-                <InsertSideSelect side={side} controlSize={controlSize} />
+                <InsertSideSelect side={side} controlSize={controlSize} missing={missing} />
             </LabelControlTable.Cell>
         </LabelControlTable.Row>
     );
@@ -159,7 +169,7 @@ export const FxInsert = ({ fxId, controlSize = '2' }) => {
     return (
         <Flex align="center" gapX="1" minWidth="0">
             {leftHas && left && left.id !== null ? (
-                <BusIconNameLinkLabeled busId={left.id} size={controlSize} variant="ghost" />
+                <BusIconNameLinkLabeled busId={left.id} size={controlSize} variant="ghost" tab="insert" />
             ) : (
                 <Text size={controlSize} color="gray" as="span">
                     { t('Unassigned') }
@@ -167,7 +177,7 @@ export const FxInsert = ({ fxId, controlSize = '2' }) => {
             )}
             <Text size={controlSize} color="gray" as="span">+</Text>
             {rightHas && right && right.id !== null ? (
-                <BusIconNameLinkLabeled busId={right.id} size={controlSize} variant="ghost" />
+                <BusIconNameLinkLabeled busId={right.id} size={controlSize} variant="ghost" tab="insert" />
             ) : (
                 <Text size={controlSize} color="gray" as="span">
                     { t('Unassigned') }
@@ -186,9 +196,9 @@ export const InsertRoutingSelect = ({ fxId, controlSize = '2', inline = false })
 
     return (
         <Flex align="center" gapX="1" minWidth="0" wrap="nowrap">
-            <InsertSideSelect side={left} controlSize={controlSize} inline={inline} />
+            <InsertSideSelect side={left} controlSize={controlSize} inline={inline} missing={noBus(left, right)} />
             <Text size={controlSize} color="gray" as="span" className="mmc-shrink-0">+</Text>
-            <InsertSideSelect side={right} controlSize={controlSize} inline={inline} />
+            <InsertSideSelect side={right} controlSize={controlSize} inline={inline} missing={noBus(left, right)} />
         </Flex>
     );
 };
@@ -201,8 +211,8 @@ export default ({ fxId, controlSize = '2' }) => {
 
     return (
         <>
-            <InsertSide title={t('Left')} side={left} controlSize={controlSize} />
-            <InsertSide title={t('Right')} side={right} controlSize={controlSize} />
+            <InsertSide title={t('Left')} side={left} controlSize={controlSize} missing={noBus(left, right)} />
+            <InsertSide title={t('Right')} side={right} controlSize={controlSize} missing={noBus(left, right)} />
         </>
     );
 };

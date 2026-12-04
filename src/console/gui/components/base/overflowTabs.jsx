@@ -19,10 +19,12 @@ import { DropdownMenuContent } from './dropdownMenuContent';
 const TAB_GAP = 4;
 
 
+// overflow: hidden lets a column flex shrink the bar into its own padding.
 const containerStyleBase = {
     position: 'relative',
     width: '100%',
     minWidth: 0,
+    flexShrink: 0,
     overflow: 'hidden',
 };
 

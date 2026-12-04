@@ -10,6 +10,8 @@ const SM = 768;
 const MD = 1024;
 const LG = 1280;
 
+const SHORT_PORTRAIT = 568;
+
 const LANDSCAPE_RATIO = 1.45;
 
 const UPDATE_DELAY = 300;
@@ -51,6 +53,11 @@ const screenEquals = (a, b) => a.xs === b.xs
 
 
 // Exported
+export const isShortPortrait = ({ isLandscape, width, height }, extraTopPx = 0) => (
+    !isLandscape && width < XS && height < SHORT_PORTRAIT + extraTopPx
+);
+
+
 export const ScreenProvider = ({ children }) => {
     const [screen, setScreen] = useState(computeScreen);
 

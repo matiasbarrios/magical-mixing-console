@@ -115,7 +115,7 @@ const SceneSave = ({ open, onOpenChange }) => {
                         <Button
                             size={textSize}
                             variant="soft"
-                            color="blue"
+                            color="green"
                             onClick={sceneSave}
                             disabled={disabled || !sceneName.trim()}
                         >

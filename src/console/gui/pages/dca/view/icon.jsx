@@ -1,82 +1,16 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
-import {
-    Button, Dialog, Flex, Text,
-} from '@radix-ui/themes';
+import { Button, Flex } from '@radix-ui/themes';
 import { useDevice } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../components/language';
 import {
     Label, LabelControlTable, LABEL_WIDTH,
 } from '../../../components/base/labelControlTable';
-import { Icon, useFallbackDcaIcon } from '../../../components/fallback';
+import { useFallbackDcaIcon } from '../../../components/fallback';
+import {
+    IconButtonLabel, IconPickerDialog, useIconName, useSortedIconOptions,
+} from '../../../components/base/iconPicker';
 import { useUiSize } from '../../../components/theme';
-import { ICON_STYLE } from '../../../helpers/values';
-
-
-// Internal
-const useSortedIconOptions = (options) => {
-    const { t } = useLanguage();
-    return useMemo(() => {
-        const list = options ?? [];
-        const none = list.find(o => o.id === 'none');
-        const res = list.filter(o => o.id !== 'none');
-        res.sort((a, b) => t(a.name).localeCompare(t(b.name)));
-        if (none) res.unshift(none);
-        return res;
-    }, [options, t]);
-};
-
-
-const useIconName = () => {
-    const { t } = useLanguage();
-    return useCallback(o => t(o.name), [t]);
-};
-
-
-const IconButtonLabel = ({ id, name, size = '2' }) => (
-    <Flex align="center" gapX="2">
-        {id !== 'none' && <Icon id={id} style={ICON_STYLE} />}
-        <Text size={size} wrap="nowrap">{ name }</Text>
-    </Flex>
-);
-
-
-const IconPickerDialog = ({
-    open, onOpenChange, options, selectValue, onSelect,
-}) => {
-    const { t } = useLanguage();
-    const { textSize } = useUiSize();
-    const { disabled } = useDevice();
-    const iconName = useIconName();
-
-    return (
-        <Dialog.Root open={open} onOpenChange={onOpenChange}>
-            <Dialog.Content aria-describedby={undefined} maxWidth="360px">
-                <Dialog.Title size={textSize} mb="3">
-                    { t('Icon') }
-                </Dialog.Title>
-                <Flex gap="2" wrap="wrap" justify="center">
-                    {options.map(o => (
-                        <Button
-                            key={o.id}
-                            size={textSize}
-                            variant={selectValue === o.id ? 'solid' : 'soft'}
-                            color="gray"
-                            disabled={disabled}
-                            onClick={() => onSelect(o.id)}
-                        >
-                            <IconButtonLabel
-                                id={o.id}
-                                name={iconName(o)}
-                                size={textSize}
-                            />
-                        </Button>
-                    ))}
-                </Flex>
-            </Dialog.Content>
-        </Dialog.Root>
-    );
-};
 
 
 // Exported

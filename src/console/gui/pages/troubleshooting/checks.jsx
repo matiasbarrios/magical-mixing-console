@@ -2,12 +2,15 @@
 import { useCallback, useMemo } from 'react';
 import {
     useBusAutomixId, useBusCompressorOn, useBusDcaOn, useBusEqualizerOn, useBusGateGainReduction,
-    useBusGateOn, useBusInputId, useBusInputTrim, useBusInsertOn, useBusLevel, useBusMute,
+    useBusGateOn, useBusSourceId, useBusSourceInput, useBusSourceTrim, useBusInsertOn, useBusLevel, useBusMute,
     useBusOptions, useBusPan, useBusToOn, useBusToPan, useDcaLevel, useDcaMute, useDcaName,
-    useDcaOptions, useInputGain, useInputPhantom, useMgMute, useMgName, useMgOptions,
+    useDcaOptions, useInputGain, useInputOptions, useInputPhantom, useMgMute, useMgName, useMgOptions,
     useBusMgOn, useOutputOptions, useOutputSource, useOutputSourceDefault,
+    usePatchbayPatchOutIn, usePatchbayPatchOutInCarrying, usePatchbayPlayback, usePatchbaySource,
+    usePatchbaySourceDefault,
 } from '@magical-mixing/mixers-react';
-import Gain from '../input/view/gain';
+import { usePatchbayPointName } from '../patchbay/name';
+import Gain, { useInputGainWords } from '../input/view/gain';
 import Phantom from '../input/view/phantom';
 import Level from '../bus/view/level';
 import Mute from '../bus/view/mute';
@@ -15,17 +18,18 @@ import Pan from '../bus/view/pan';
 import SendPan from '../bus/view/fromTo/pan';
 import { useLanguage } from '../../components/language';
 import { useBusNameTranslated } from '../bus/view/name';
-import { useInputNameTranslated } from '../input/view/name';
+import { InputName } from '../input/view/name';
+import { useBusSourceNameTranslated } from '../bus/view/sourceName';
 import { formatLevelDb, formatPanHundred } from '../../helpers/format';
 import { CheckRow } from './row';
 import {
-    isGateClosed, isLevelAtMinimum, isPanHard, localInputForChannel,
+    isGateClosed, isLevelAtMinimum, isPanHard, isStreamInput, localInputForBus,
 } from './levels';
 
 
 // Internal
-const SourceName = ({ inputId }) => {
-    const { name } = useInputNameTranslated(inputId);
+const SourceName = ({ busId }) => {
+    const { name } = useBusSourceNameTranslated(busId);
     return name;
 };
 
@@ -42,16 +46,16 @@ const SourceOptionName = ({ option }) => {
     const { t } = useLanguage();
     if (!option) return null;
     if (option.type === 'bus') {
-        return <BusSourceName busId={option.externalId} side={option.side} />;
+        return <BusSourceName busId={option.busId} side={option.side} />;
     }
-    if (option.type === 'input') return <SourceName inputId={option.externalId} />;
+    if (option.type === 'input') return <InputName inputId={option.inputId} />;
     if (option.type === 'fx') return t('FX');
     return null;
 };
 
 
 const GainRow = ({ inputId }) => {
-    const { t } = useLanguage();
+    const words = useInputGainWords(inputId);
     const { has, value, minimum } = useInputGain(inputId);
 
     if (!has || typeof value !== 'number') return null;
@@ -59,8 +63,8 @@ const GainRow = ({ inputId }) => {
     return (
         <CheckRow
             id={`gain-${inputId}`}
-            label={t('Gain')}
-            detail={isLevelAtMinimum(value, minimum) ? t('Gain may be too low') : undefined}
+            label={words.label}
+            detail={isLevelAtMinimum(value, minimum) ? words.low : undefined}
             blocking={false}
             control={<Gain inputId={inputId} />}
             controlBelow
@@ -90,7 +94,7 @@ const PhantomRow = ({ inputId }) => {
 
 const TrimRow = ({ busId, inputId }) => {
     const { t } = useLanguage();
-    const { has, value } = useBusInputTrim(busId, inputId);
+    const { has, value } = useBusSourceTrim(busId, inputId);
 
     if (!has || typeof value !== 'number') return null;
 
@@ -105,50 +109,116 @@ const TrimRow = ({ busId, inputId }) => {
 };
 
 
+const SourceRow = ({
+    busId, isOff, detail, blocking, action, actionLabel,
+}) => {
+    const { t } = useLanguage();
+
+    return (
+        <CheckRow
+            id={`source-${busId}`}
+            label={t('Source')}
+            value={isOff ? t('Off') : <SourceName busId={busId} />}
+            detail={detail}
+            blocking={blocking}
+            action={action}
+            actionLabel={actionLabel}
+        />
+    );
+};
+
+
+// Through a Patchbay the bus keeps its Source and the point behind it is what moves. The
+// point's default is the desk's own connectors in order, so restoring it brings the local
+// Input back.
+const PatchbayLocalSourceRow = ({ pointId, detail, ...rest }) => {
+    const { t } = useLanguage();
+    const pointName = usePatchbayPointName();
+    const { set } = usePatchbaySource(pointId);
+    const fallback = usePatchbaySourceDefault(pointId);
+    const restore = useCallback(() => {
+        if (fallback) set(fallback.id);
+    }, [fallback, set]);
+
+    if (!fallback) return <SourceRow detail={detail} {...rest} />;
+
+    return (
+        <SourceRow
+            detail={`${detail} ${t('The fix puts the local inputs back on')} ${pointName(pointId)}.`}
+            action={restore}
+            actionLabel={t('Use the local input')}
+            {...rest}
+        />
+    );
+};
+
+
 const InputChecks = ({ busId }) => {
     const { t } = useLanguage();
     const { get: getBus } = useBusOptions();
     const bus = useMemo(() => getBus(busId), [getBus, busId]);
     const {
-        has, value, set, options, get,
-    } = useBusInputId(busId);
+        has, value, set, options, get, defaultOption,
+    } = useBusSourceId(busId);
     const option = value == null ? undefined : get(value);
-    const local = useMemo(() => localInputForChannel(bus, options), [bus, options]);
-    const useLocal = useCallback(() => {
-        if (local) set(local.id);
-    }, [local, set]);
+    const { value: inputId } = useBusSourceInput(busId);
+    const { options: inputs, get: inputGet } = useInputOptions();
+    const { value: playback } = usePatchbayPlayback();
+    const input = inputId == null ? undefined : inputGet(inputId);
+    const local = useMemo(() => localInputForBus(bus, inputs), [bus, inputs]);
+    // Where the bus picks Inputs itself, the option that picks its own connector
+    const direct = useMemo(() => local
+        && options.find(o => o.type === 'input' && o.inputId === local.id),
+    [local, options]);
+    const isOff = value == null || !option || option.type === 'off';
+    const restoreTo = isOff ? (direct ?? defaultOption) : direct;
+    const restore = useCallback(() => {
+        if (restoreTo) set(restoreTo.id);
+    }, [restoreTo, set]);
 
     if (!has || value === undefined) return null;
 
-    const isOff = value == null || !option || option.type === 'off';
-    const isUsb = option?.type === 'usb';
-    const blocking = isOff || isUsb;
+    // A stream only hides something where the bus has a connector of its own to hide.
+    const isStream = !!local && isStreamInput(input);
+    const blocking = isOff || isStream;
     let detail;
     if (isOff) detail = t('This channel has no input');
-    else if (isUsb && bus?.type === 'line') {
+    else if (isStream && bus?.type !== 'channel') {
         detail = t('The line inputs will not be heard. If the audio is coming from the computer, this is expected.');
-    } else if (isUsb) {
+    } else if (isStream) {
         detail = t('A microphone on the XLR will not be heard. If the audio is coming from the computer, this is expected.');
     }
-    let actionLabel;
-    if (blocking && local) actionLabel = isUsb ? t('Use the local input') : t('Fix');
+
+    let patchPointId = null;
+    if (option?.type === 'patchInOut' && playback !== undefined) {
+        patchPointId = playback ? option.playbackPointId : option.pointId;
+    }
+    const row = { busId, isOff, blocking };
+
+    let sourceRow;
+    if (isStream && !direct && patchPointId != null) {
+        sourceRow = <PatchbayLocalSourceRow pointId={patchPointId} detail={detail} {...row} />;
+    } else if (blocking && restoreTo) {
+        sourceRow = (
+            <SourceRow
+                detail={detail}
+                action={restore}
+                actionLabel={isStream ? t('Use the local input') : t('Fix')}
+                {...row}
+            />
+        );
+    } else {
+        sourceRow = <SourceRow detail={detail} {...row} />;
+    }
 
     return (
         <>
-            <CheckRow
-                id={`source-${busId}`}
-                label={t('Source')}
-                value={isOff ? t('Off') : <SourceName inputId={value} />}
-                detail={detail}
-                blocking={blocking}
-                action={actionLabel ? useLocal : undefined}
-                actionLabel={actionLabel}
-            />
+            {sourceRow}
             {!isOff && (
                 <>
-                    <GainRow inputId={value} />
-                    <PhantomRow inputId={value} />
-                    <TrimRow busId={busId} inputId={value} />
+                    {inputId != null && <GainRow inputId={inputId} />}
+                    {inputId != null && <PhantomRow inputId={inputId} />}
+                    <TrimRow busId={busId} inputId={inputId ?? value} />
                 </>
             )}
         </>
@@ -535,11 +605,38 @@ const MainOutputRow = ({ outputId }) => {
 };
 
 
+// Where there is a Patchbay there is no main Output: the Main mix leaves through an Out,
+// P16 or Aux, and the Patchbay takes it to the connectors. So the check is whether one of
+// them carries it.
+const MainOnPatchOutInRow = ({ mainId }) => {
+    const { t, translateOption } = useLanguage();
+    const { get } = usePatchbayPatchOutIn();
+    const { value } = usePatchbayPatchOutInCarrying(mainId);
+
+    if (value === undefined) return null;
+
+    const blocking = !value.length;
+
+    return (
+        <CheckRow
+            id="output-main"
+            label={t('Main output')}
+            value={blocking ? t('Off') : value.map(id => translateOption(get(id))).join(', ')}
+            detail={blocking ? t('The Main mix is not on any Out, P16 or Aux') : undefined}
+            blocking={blocking}
+        />
+    );
+};
+
+
 const OutputSourceCheck = () => {
     const { options } = useOutputOptions();
+    const { mainOne } = useBusOptions();
+    const { has: patchOutInHas } = usePatchbayPatchOutIn();
     const outputId = options.find(option => option.type === 'main')?.id;
-    if (outputId == null) return null;
-    return <MainOutputRow outputId={outputId} />;
+    if (outputId != null) return <MainOutputRow outputId={outputId} />;
+    if (patchOutInHas && mainOne) return <MainOnPatchOutInRow mainId={mainOne.id} />;
+    return null;
 };
 
 

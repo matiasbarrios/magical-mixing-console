@@ -1,6 +1,6 @@
 # Console GUI — Layout
 
-Map of **layout components and page shells** in `src/console/gui/`. For list row anatomy and filters see [LIST_PATTERN.md](./LIST_PATTERN.md). For subscription rules see [GUI.md](./GUI.md). For entities and routes see [CONCEPTS.md](../reference/CONCEPTS.md).
+Map of **layout components and page shells** in `src/console/gui/`. For list row anatomy and filters see [LIST_PATTERN.md](./LIST_PATTERN.md). For subscription rules see [GUI.md](./GUI.md). For entities and routes see [GLOSSARY.md](../reference/GLOSSARY.md).
 
 ---
 
@@ -313,7 +313,7 @@ return sideFaderLayout ? (
 ) : tabsShell;
 ```
 
-Entities without a fader (scene, FX, vault) skip `generalTop.jsx` / `generalRight.jsx`. MG uses a simplified right strip without a fader. Output also keeps `general.jsx` for tab-panel settings (source/tap).
+Entities without a fader (scene, FX, vault) skip `generalTop.jsx` / `generalRight.jsx`. MG has no fader either, so it keeps only `generalTop.jsx`: Edit and Mute in one row above the tabs' content, in every layout. Output also keeps `general.jsx` for tab-panel settings (source/tap).
 
 #### Bus variant
 
@@ -497,4 +497,4 @@ Add a **top-level tab** in the entity's `tabs.jsx`. Register it in `HeaderTabBar
 
 - [LIST_PATTERN.md](./LIST_PATTERN.md) — row anatomy, filters, embedded lists
 - [GUI.md](./GUI.md) — subscriptions, performance, file placement
-- [CONCEPTS.md](../reference/CONCEPTS.md) — entities and navigation vocabulary
+- [GLOSSARY.md](../reference/GLOSSARY.md) — entities and navigation vocabulary

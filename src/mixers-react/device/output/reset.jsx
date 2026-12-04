@@ -31,10 +31,11 @@ export const outputsReset = (changeSchedule, output) => {
 
 export const outputResetAllWithSource = (changeSchedule, output, sourceType, sourceId) => {
     hasCall(output, [], () => {
-        output.options.forEach(({ id: outputId }) => {
+        // Only an Output that picks its signal itself can be reset to another one
+        output.options.filter(o => !o.feed || o.feed === 'own').forEach(({ id: outputId }) => {
             hasGetOnlyOnce(output.source, [outputId], (sourceIdAssigned) => {
                 const s = output.source.options(outputId).find(o => o.id === sourceIdAssigned
-                    && o.type === sourceType && o.externalId === sourceId);
+                    && o.type === sourceType && o[`${sourceType}Id`] === sourceId);
                 if (s) scheduleOutputReset(changeSchedule, output, outputId);
             });
         });

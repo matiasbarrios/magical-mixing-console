@@ -133,6 +133,16 @@ const focusRoamActions = Object.fromEntries(FOCUS_ROAM_SPECS.flatMap((spec) => {
 }));
 
 
+const focusRoamTarget = (target) => {
+    if (!target?.focus) return false;
+
+    // Plain .focus() does not match :focus-visible; Radix buttons need the ring.
+    target.focus({ preventScroll: false, focusVisible: true });
+    target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    return true;
+};
+
+
 // Exported
 export {
     FOCUS_ROAM_GROUP,
@@ -198,13 +208,20 @@ export const focusRoamControl = (roamId, direction, root = document) => {
         nextIndex = (activeIndex + direction + targets.length) % targets.length;
     }
 
-    const target = targets[nextIndex];
-    if (!target?.focus) return false;
+    return focusRoamTarget(targets[nextIndex]);
+};
 
-    // Plain .focus() does not match :focus-visible; Radix buttons need the ring.
-    target.focus({ preventScroll: false, focusVisible: true });
-    target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    return true;
+// For a stand-in that took the focus before its strip was mounted
+export const focusRoamWithin = (element, roamId, from) => {
+    const targets = [...document.querySelectorAll(`[data-focus-roam="${roamId}"]`)];
+    const inside = targets.find(el => element.contains(el));
+    if (inside) return focusRoamTarget(inside);
+
+    const follows = el => element.compareDocumentPosition(el) === Node.DOCUMENT_POSITION_FOLLOWING;
+    const next = from && follows(from)
+        ? targets.filter(el => !follows(el)).pop() ?? targets[targets.length - 1]
+        : targets.find(follows) ?? targets[0];
+    return focusRoamTarget(next);
 };
 
 export const buildFocusRoamHandlers = () => Object.fromEntries(FOCUS_ROAM_SPECS.flatMap(({ roamId, bidirectional = true }) => {

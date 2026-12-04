@@ -6,7 +6,7 @@ import { getActiveTabBar } from './tabCycle';
 
 // Constants
 const BUS_VIEW_TAB_HOTKEYS = [
-    { tabId: 'input', actionId: 'busView.tab.input', labelKey: 'Input', key: 'KeyI' },
+    { tabId: 'source', actionId: 'busView.tab.source', labelKey: 'Source', key: 'KeyI' },
     { tabId: 'from', actionId: 'busView.tab.from', labelKey: 'Reception', key: 'KeyR' },
     { tabId: 'to', actionId: 'busView.tab.to', labelKey: 'Sends', key: 'KeyS' },
     { tabId: 'eq', actionId: 'busView.tab.eq', labelKey: 'Equalizer', key: 'KeyE' },
@@ -21,6 +21,11 @@ const BUS_VIEW_TAB_HOTKEYS = [
 ];
 
 const BUS_VIEW_TAB_GROUP = 'Bus tabs';
+
+// A binding saved under an action's former id still belongs to it
+const BUS_VIEW_TAB_ACTION_RENAMES = {
+    'busView.tab.source': 'busView.tab.input',
+};
 
 
 // Internal
@@ -41,6 +46,7 @@ const tabIdByActionId = Object.fromEntries(BUS_VIEW_TAB_HOTKEYS.map(({ actionId,
 
 // Exported
 export {
+    BUS_VIEW_TAB_ACTION_RENAMES,
     BUS_VIEW_TAB_GROUP,
     BUS_VIEW_TAB_HOTKEYS,
     busViewTabActions,

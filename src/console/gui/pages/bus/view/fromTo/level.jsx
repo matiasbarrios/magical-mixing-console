@@ -1,12 +1,14 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
 import { Dialog, Flex } from '@radix-ui/themes';
-import { useBusToMeter, useBusToLevel, useBusToOn, useBusToPan } from '@magical-mixing/mixers-react';
+import {
+    useBusToMeter, useBusToMeterHas, useBusToLevel, useBusToOn, useBusToPan,
+} from '@magical-mixing/mixers-react';
 import {
     busToLevelDefaultOn, busToLevelSliderMinimum, clampBusToLevelAbove,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../../components/language';
-import { useUiSize } from '../../../../components/theme';
+import { useTheme, useUiSize } from '../../../../components/theme';
 import DecimalInput from '../../../../components/base/decimalInput';
 import DialogHeader from '../../../../components/base/dialogHeader';
 import { useBusNameTranslated } from '../name';
@@ -37,7 +39,8 @@ const toDB = lin => Math.min(20 * Math.log10(Math.max(lin, 1e-10)), 0);
 
 
 const BusToMeterSingle = ({ busIdFrom, busIdTo, isVertical }) => {
-    const { value } = useBusToMeter(busIdFrom, busIdTo);
+    const { busMeters } = useTheme();
+    const { value } = useBusToMeter(busIdFrom, busIdTo, busMeters);
 
     return (
         <Meter
@@ -51,10 +54,11 @@ const BusToMeterSingle = ({ busIdFrom, busIdTo, isVertical }) => {
 
 
 const BusToMeterStereoLinked = ({ busIdFrom, busIdTo, busIdStereoLinked, isVertical }) => {
-    const { value } = useBusToMeter(busIdFrom, busIdTo);
+    const { busMeters } = useTheme();
+    const { value } = useBusToMeter(busIdFrom, busIdTo, busMeters);
     const { has: panHas, value: panValue } = useBusToPan(busIdFrom, busIdTo);
 
-    const { value: stereoLinkedValue } = useBusToMeter(busIdStereoLinked, busIdTo);
+    const { value: stereoLinkedValue } = useBusToMeter(busIdStereoLinked, busIdTo, busMeters);
     const {
         has: stereoLinkedPanHas,
         value: stereoLinkedPanValue,
@@ -109,10 +113,11 @@ const BusMeterSlider = ({
     valueToDecimal, decimalToValue,
     isVertical,
 }) => {
+    const { busMeters } = useTheme();
     const {
         value, set, minimum, maximum,
     } = useBusToLevel(busIdFrom, busIdTo);
-    const { has: hasMeter } = useBusToMeter(busIdFrom, busIdTo);
+    const { has: hasMeter } = useBusToMeterHas(busIdFrom, busIdTo, busMeters);
 
     const setClamped = useCallback((next) => {
         set(clampBusToLevelAbove(next, minimum, maximum));
@@ -262,11 +267,27 @@ const Level = ({
 
 
 // Exported
+// True when the send has no level of its own but does have a meter, which is what a monitor
+// tapping pre level looks like: there is nothing to set, and the signal is still worth
+// watching.
+export const useBusToMeterOnly = (busIdFrom, busIdTo) => {
+    const { busMeters } = useTheme();
+    const { has: levelHas } = useBusToLevel(busIdFrom, busIdTo);
+    const { has: meterHas } = useBusToMeterHas(busIdFrom, busIdTo, busMeters);
+
+    return useMemo(() => !levelHas && !!meterHas, [levelHas, meterHas]);
+};
+
+
 export default ({
     busIdFrom, busIdTo, busIdStereoLinked, minWidth, maxWidth, readOnly, trackStart, isVertical,
 }) => {
+    const { busMeters } = useTheme();
     const { has } = useBusToLevel(busIdFrom, busIdTo);
-    if (!has) return null;
+    const { has: hasMeter } = useBusToMeterHas(busIdFrom, busIdTo, busMeters);
+
+    if (!has && !hasMeter) return null;
+
     return (
         <Level
             busIdFrom={busIdFrom}
@@ -274,7 +295,7 @@ export default ({
             busIdStereoLinked={busIdStereoLinked}
             minWidth={minWidth}
             maxWidth={maxWidth}
-            readOnly={readOnly}
+            readOnly={readOnly || !has}
             trackStart={trackStart}
             isVertical={isVertical}
         />

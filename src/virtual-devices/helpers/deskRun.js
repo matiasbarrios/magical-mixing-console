@@ -19,6 +19,8 @@ const floodingMaxMessages = 2;
 
 const floodingTimeWindow = 1000;
 
+const METER_REQUESTS = ['/meters', '/batchsubscribe', '/renew'];
+
 const subscriptionLengths = {
     '/meters/0': (8 * 2) + 4,
     '/meters/1': (40 * 2) + 4,
@@ -32,12 +34,37 @@ const subscriptionLengths = {
 };
 
 
+// Internal
+// How the X Air family asks for meters: /meters names the bank and the answer comes back on
+// it. The desk packs short integers of dB times 256; one simulated byte of dB per position
+// reads back close enough through that.
+const xAirMeters = {
+    request: (oscAddress, args) => {
+        if (oscAddress === '/meters') return { reply: args[0].value, bank: args[0].value };
+        const bank = `/${args[0].value}`;
+        return { reply: bank, bank };
+    },
+    size: bank => subscriptionLengths[bank],
+    payload: (bank, values) => Buffer.from(values),
+};
+
+
 // Exported
 export const createVirtualDesk = ({
     deviceName,
     deviceModel,
     deviceFirmware,
     addressesValues,
+    // Families differ in how they are discovered and kept alive. Defaults are X Air.
+    keepAliveAddress = '/xremotenfb',
+    infoAddresses = ['/info'],
+    infoReply = ({ ip, name, model, firmware }) => [ip, name, model, firmware],
+    // Addresses that are commands rather than values. A desk that stores scenes needs
+    // them: /save does not write to /save, it changes something else entirely.
+    commands = {},
+    // How meters are asked for and packed. `request` says where the answers go and which
+    // bank they come from; `size` is how many values a bank simulates; `payload` packs them.
+    meters = xAirMeters,
 }) => {
     let provider = null;
     let socketId = null;
@@ -78,12 +105,12 @@ export const createVirtualDesk = ({
         }
     };
 
-    const initializeSimulatedWave = (meterAddress) => {
-        if (!subscriptionLengths[meterAddress]) {
-            throw new Error(`No subscription length for ${meterAddress}`);
+    const initializeSimulatedWave = (bank) => {
+        const length = meters.size(bank);
+        if (!length) {
+            throw new Error(`No subscription length for ${bank}`);
         }
 
-        const length = subscriptionLengths[meterAddress];
         const simulators = Array(length).fill(0).map(() => createRadioVolumeSimulator({
             smoothness: 0.85,
             volatility: 0.55,
@@ -95,13 +122,15 @@ export const createVirtualDesk = ({
         return r;
     };
 
+    // The number in the path is 1-based and bit 0 is group 1.
     const busesInGroupAddresses = (groupAddress, groupNumber) => {
-        let busesAddresses = Object.keys(addressesValues).filter(a => a.endsWith(groupAddress));
-        busesAddresses = busesAddresses.filter((a) => {
-            const binaryValue = addressesValues[a].toString(2).padStart(4, '0');
-            return binaryValue.charAt(4 - groupNumber) === '1';
+        const bit = Number(groupNumber) - 1;
+        return Object.keys(addressesValues).filter((address) => {
+            if (!address.endsWith(groupAddress)) return false;
+            const n = Number(addressesValues[address]);
+            if (!Number.isFinite(n)) return false;
+            return ((n >> bit) & 1) === 1;
         });
-        return busesAddresses;
     };
 
     const doWrite = (
@@ -126,7 +155,9 @@ export const createVirtualDesk = ({
             const decodedMessage = oscFromBuffer(buffer);
             const { address: oscAddress, args } = decodedMessage;
 
-            floodingCheck(oscAddress);
+            // A client asks for and renews one meter subscription per bus it shows, so meter
+            // requests come in bulk on purpose
+            if (!METER_REQUESTS.includes(oscAddress)) floodingCheck(oscAddress);
 
             if (oscAddress === '/status') {
                 provider.udpMessageSend(socketId, ip, port, oscToBuffer({
@@ -136,7 +167,7 @@ export const createVirtualDesk = ({
                 return;
             }
 
-            if (oscAddress === '/xremotenfb') {
+            if (oscAddress === keepAliveAddress) {
                 if (!changeListeners[ip]) changeListeners[ip] = {};
                 if (!changeListeners[ip][port]) {
                     changeListeners[ip][port] = {};
@@ -149,40 +180,40 @@ export const createVirtualDesk = ({
                 return;
             }
 
-            if (oscAddress === '/meters' || oscAddress === '/batchsubscribe' || oscAddress === '/renew') {
-                if (!args?.length) {
+            if (METER_REQUESTS.includes(oscAddress)) {
+                const request = args?.length ? meters.request(oscAddress, args) : null;
+                if (!request) {
                     console.log('No meters address provided');
                     return;
                 }
 
-                let meterAddress = null;
-                if (oscAddress === '/meters') {
-                    meterAddress = args[0].value;
-                } else if (['/batchsubscribe', '/renew'].includes(oscAddress)) {
-                    meterAddress = `/${args[0].value}`;
-                }
+                const subscriptionId = `${ip}:${port}:${request.reply}`;
 
-                const subscriptionId = `${ip}:${port}:${meterAddress}`;
+                // A renewal names the subscription, not the bank, and renews nothing the desk
+                // has already forgotten
+                const bank = request.bank || subscriptions[subscriptionId]?.bank;
+                if (!bank) return;
 
-                if (!metersValues[meterAddress]) {
+                if (!metersValues[bank]) {
                     try {
-                        metersValues[meterAddress] = initializeSimulatedWave(meterAddress);
+                        metersValues[bank] = initializeSimulatedWave(bank);
                     } catch (error) {
                         console.log(error);
                         return;
                     }
                 }
-                if (!metersValuesSubscriptions[meterAddress]) {
-                    metersValuesSubscriptions[meterAddress] = {};
+                if (!metersValuesSubscriptions[bank]) {
+                    metersValuesSubscriptions[bank] = {};
                 }
-                metersValuesSubscriptions[meterAddress][subscriptionId] = true;
+                metersValuesSubscriptions[bank][subscriptionId] = true;
 
                 if (!subscriptions[subscriptionId]) {
                     subscriptions[subscriptionId] = {
+                        bank,
                         interval: setInterval(() => {
                             provider.udpMessageSend(socketId, ip, port, oscToBuffer({
-                                address: meterAddress,
-                                args: Buffer.from(metersValues[meterAddress].values),
+                                address: request.reply,
+                                args: meters.payload(bank, metersValues[bank].values),
                             }));
                         }, subscriptionInterval),
                     };
@@ -203,26 +234,21 @@ export const createVirtualDesk = ({
             if (oscAddress === '/unsubscribe') {
                 if (!args?.length) return;
 
-                const meterAddress = args[0].value;
-                const subscriptionId = `${ip}:${port}:${meterAddress}`;
+                const subscriptionId = `${ip}:${port}:${args[0].value}`;
+                const subscription = subscriptions[subscriptionId];
+                if (!subscription) return;
 
-                if (subscriptions[subscriptionId]) {
-                    clearTimeout(subscriptions[subscriptionId].expiration);
-                    clearInterval(subscriptions[subscriptionId].interval);
-                    delete subscriptions[subscriptionId];
-                }
+                clearTimeout(subscription.expiration);
+                clearInterval(subscription.interval);
+                delete subscriptions[subscriptionId];
 
-                if (metersValuesSubscriptions
-                    && metersValuesSubscriptions[meterAddress]
-                    && metersValuesSubscriptions[meterAddress][subscriptionId]) {
-                    delete metersValuesSubscriptions[meterAddress][subscriptionId];
-                }
-                if (metersValuesSubscriptions
-                    && metersValuesSubscriptions[meterAddress]
-                    && typeof metersValuesSubscriptions[meterAddress] === 'object'
-                    && !Object.keys(metersValuesSubscriptions[meterAddress]).length) {
-                    clearInterval(metersValues[meterAddress].interval);
-                    delete metersValues[meterAddress];
+                const { bank } = subscription;
+                if (metersValuesSubscriptions[bank]) {
+                    delete metersValuesSubscriptions[bank][subscriptionId];
+                    if (!Object.keys(metersValuesSubscriptions[bank]).length && metersValues[bank]) {
+                        clearInterval(metersValues[bank].interval);
+                        delete metersValues[bank];
+                    }
                 }
 
                 return;
@@ -237,29 +263,6 @@ export const createVirtualDesk = ({
                 return;
             }
 
-            if (oscAddress.startsWith('/config/mute/') && args?.length) {
-                const mgNumber = oscAddress.split('/').pop();
-                doWrite(oscAddress, args, ip, port);
-                args[0].value = args[0].value === 1 ? 0 : 1;
-                busesInGroupAddresses('/grp/mute', mgNumber).forEach((a) => {
-                    doWrite(
-                        a.replace('/grp/mute', '/mix/on'), args, ip, port, true
-                    );
-                });
-                return;
-            }
-
-            if (oscAddress.startsWith('/dca/') && oscAddress.endsWith('/on') && args?.length) {
-                const dcaNumber = oscAddress.replace('/dca/', '').replace('/on', '');
-                doWrite(oscAddress, args, ip, port);
-                busesInGroupAddresses('/grp/dca', dcaNumber).forEach((a) => {
-                    doWrite(
-                        a.replace('/grp/dca', '/mix/on'), args, ip, port, true
-                    );
-                });
-                return;
-            }
-
             if (oscAddress.startsWith('/dca/') && oscAddress.endsWith('/fader') && args?.length) {
                 const dcaNumber = oscAddress.replace('/dca/', '').replace('/fader', '');
                 doWrite(oscAddress, args, ip, port);
@@ -268,6 +271,11 @@ export const createVirtualDesk = ({
                         a.replace('/grp/dca', '/mix/fader'), args, ip, port, true
                     );
                 });
+                return;
+            }
+
+            if (commands[oscAddress] && args?.length) {
+                commands[oscAddress](args.map(a => a.value), addressesValues);
                 return;
             }
 
@@ -305,7 +313,15 @@ export const createVirtualDesk = ({
             return;
         }
 
-        addressesValues['/info'] = [listeningIp, deviceName, deviceModel, deviceFirmware];
+        infoAddresses.forEach((address) => {
+            addressesValues[address] = infoReply({
+                address,
+                ip: listeningIp,
+                name: deviceName,
+                model: deviceModel,
+                firmware: deviceFirmware,
+            });
+        });
 
         socketId = await provider.udpSocketOpen(listeningIp, listeningPort);
         console.log(`Virtual ${deviceModel} listening on`, listeningIp, listeningPort);

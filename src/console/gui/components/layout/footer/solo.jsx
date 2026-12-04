@@ -17,10 +17,10 @@ export default () => {
     const { soloOne } = useBusOptions();
 
     const navigateToSolo = useCallback(() => {
-        navigate(`/bus/${soloOne.id}`);
+        navigate(`/bus/${soloOne?.id}`);
     }, [navigate, soloOne]);
 
-    if (!soloOn) return null;
+    if (!soloOn || !soloOne) return null;
 
     return (
         <Button size={textSize} variant="ghost" color="yellow" onClick={navigateToSolo}>

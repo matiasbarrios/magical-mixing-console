@@ -9,14 +9,14 @@ import { ICON_STYLE } from '../../helpers/values';
 import { useUiSize } from '../theme';
 
 
-// Consants
+// Constants
 const DEBOUNCE_TIME = 500;
 
 
 // Exported
 export default ({
     id, value, set, placeholder, onChange, onEnter, variant, size: sizeProp,
-    debounceTime = DEBOUNCE_TIME, style, width, maxWidth, minWidth,
+    debounceTime = DEBOUNCE_TIME, style, width, maxWidth, minWidth, maxLength,
 }) => {
     const { disabled } = useDevice();
     const { textSize } = useUiSize();
@@ -71,6 +71,7 @@ export default ({
             size={size}
             variant={variant}
             style={styleFinal}
+            maxLength={maxLength}
         >
             <TextField.Slot side="right" pr="3">
                 <IconButton

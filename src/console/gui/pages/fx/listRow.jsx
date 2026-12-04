@@ -1,39 +1,38 @@
 // Requirements
-import { useMemo } from 'react';
 import { Flex, Text } from '@radix-ui/themes';
-import { useFxInsertHas, useFxInsertOn } from '@magical-mixing/mixers-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useFxInsertMode } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../components/language';
 import { useUiSize } from '../../components/theme';
 import ViewFx from './view/openFx';
-import { FxInsert } from './view/insert';
-import { FxBus } from './view/bus';
+import { FxFeed } from './view/feed';
 import { useFxTypeName } from './view/type';
 
 
 // Internal
-const RowMeta = ({ fxId, insertHas, controlSize }) => {
+const ModeLabel = ({ fxId, controlSize }) => {
     const { t } = useLanguage();
-    const { has: onHas, value: onValue } = useFxInsertOn(fxId);
-    const inserted = useMemo(() => onHas && onValue, [onHas, onValue]);
-    const { name: typeName } = useFxTypeName(fxId);
+    const { has, value } = useFxInsertMode(fxId);
 
-    const modeLabel = useMemo(() => {
-        if (!insertHas || !onHas || onValue === undefined) return null;
-        return onValue ? t('Insert') : t('In effect bus');
-    }, [insertHas, onHas, onValue, t]);
+    if (!has) return null;
 
     return (
-        <Flex align="center" gapX="2" flexShrink="0" wrap="nowrap" minWidth="0">
-            {modeLabel && (
-                <Text size={controlSize} color="gray" wrap="nowrap">
-                    { modeLabel }
-                </Text>
-            )}
-            {inserted ? (
-                <FxInsert fxId={fxId} controlSize={controlSize} />
-            ) : (
-                <FxBus fxId={fxId} controlSize={controlSize} />
-            )}
+        <>
+            <Text size={controlSize} color="gray">|</Text>
+            <Text size={controlSize} color="gray" wrap="nowrap">
+                { value ? t('Inserted in bus') : t('In effect bus') }
+            </Text>
+        </>
+    );
+};
+
+
+const RowMeta = ({ fxId, controlSize, justify }) => {
+    const { name: typeName } = useFxTypeName(fxId);
+
+    return (
+        <Flex align="center" justify={justify} gapX="2" gapY="1" wrap="wrap" minWidth="0">
+            <FxFeed fxId={fxId} controlSize={controlSize} linkToFx insertOffText />
             {typeName && (
                 <Text size={controlSize} color="gray" wrap="nowrap">
                     { typeName }
@@ -44,24 +43,66 @@ const RowMeta = ({ fxId, insertHas, controlSize }) => {
 };
 
 
+// Whether the second block has dropped under the first, because the row is too narrow for
+// both side by side. Flex wrapping does not say so, so it is measured.
+const useWrapped = () => {
+    const rowRef = useRef(null);
+    const firstRef = useRef(null);
+    const secondRef = useRef(null);
+    const [wrapped, setWrapped] = useState(false);
+
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+        if (!row || typeof ResizeObserver === 'undefined') return undefined;
+        const measure = () => {
+            const first = firstRef.current;
+            const second = secondRef.current;
+            if (!first || !second) return;
+            setWrapped(second.offsetTop > first.offsetTop + (first.offsetHeight / 2));
+        };
+        const observer = new ResizeObserver(measure);
+        observer.observe(row);
+        measure();
+        return () => observer.disconnect();
+    }, []);
+
+    return {
+        rowRef, firstRef, secondRef, wrapped,
+    };
+};
+
+
 // Exported
 export default ({ fxId }) => {
-    const { has: insertHas } = useFxInsertHas(fxId);
     const { textSize: controlSize } = useUiSize();
+    const {
+        rowRef, firstRef, secondRef, wrapped,
+    } = useWrapped();
 
     return (
         <Flex
+            ref={rowRef}
             align="center"
             gapX="1"
+            gapY="1"
             width="100%"
-            wrap="nowrap"
+            wrap="wrap"
             minWidth="0"
         >
-            <Flex flexShrink="0">
-                <ViewFx fxId={fxId} />
+            <Flex ref={firstRef} flexShrink="0">
+                <ViewFx fxId={fxId}>
+                    <ModeLabel fxId={fxId} controlSize={controlSize} />
+                </ViewFx>
             </Flex>
-            <Flex flexGrow="1" minWidth="0" />
-            <RowMeta fxId={fxId} insertHas={insertHas} controlSize={controlSize} />
+            <Flex
+                ref={secondRef}
+                flexGrow="1"
+                justify={wrapped ? 'start' : 'end'}
+                pl={wrapped ? '5' : '0'}
+                minWidth="0"
+            >
+                <RowMeta fxId={fxId} controlSize={controlSize} justify={wrapped ? 'start' : 'end'} />
+            </Flex>
         </Flex>
     );
 };

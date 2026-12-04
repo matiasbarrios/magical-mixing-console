@@ -16,7 +16,7 @@ import { NameEditRow } from '../../../components/base/nameEditRow';
 
 // Internal
 const NameEditFinal = ({
-    has, value, set, onEnter, defaultName,
+    has, value, set, onEnter, defaultName, maxLength,
 }) => {
     const { t } = useLanguage();
 
@@ -33,6 +33,7 @@ const NameEditFinal = ({
             value={value}
             set={set}
             onEnter={onEnter}
+            maxLength={maxLength}
         />
     );
 };
@@ -239,7 +240,7 @@ const DcaIconNameLink = ({
 const NameEdit = ({ dcaId, onEnter }) => (
     <FallbackDcaName dcaId={dcaId}>
         {({
-            has, value, set, defaultName,
+            has, value, set, defaultName, maxLength,
         }) => (
             <NameEditFinal
                 has={has}
@@ -247,6 +248,7 @@ const NameEdit = ({ dcaId, onEnter }) => (
                 set={set}
                 defaultName={defaultName}
                 onEnter={onEnter}
+                maxLength={maxLength}
             />
         )}
     </FallbackDcaName>

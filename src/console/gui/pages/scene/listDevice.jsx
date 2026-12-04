@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '@radix-ui/themes';
-import { useSceneHas, useSceneOptions } from '@magical-mixing/mixers-react';
+import { useSceneHas, useSceneOptions, useShowHas } from '@magical-mixing/mixers-react';
 import ListStack from '../../components/layout/list/stack';
 import { useLanguage } from '../../components/language';
 import { useUiSize } from '../../components/theme';
@@ -13,7 +13,7 @@ import { useListHeaderTrail } from '../../components/layout/headerTrail/hooks/us
 import TextFieldErasable from '../../components/base/textFieldErasable';
 import { ListFilterBar, ListFilterTitle, ListFilterActions } from '../../components/layout/list/filterBar';
 import { ListFilterScope, useListFilterVisibility } from '../../components/layout/list/filterEmpty';
-import { useSceneDefaultName, useSceneFinalName } from './view/name';
+import { useSceneDefaultName, useSceneFinalName } from './name';
 import ListDeviceRow from './listDeviceRow';
 
 
@@ -22,10 +22,13 @@ const AppScenesLink = () => {
     const navigate = useNavigate();
     const { t } = useLanguage();
     const { textSize } = useUiSize();
+    const { has: showHas } = useShowHas();
 
     const goToAppScenes = useCallback(() => {
         navigate('/scene/list/app');
     }, [navigate]);
+
+    if (showHas) return null;
 
     return (
         <Button
@@ -69,11 +72,9 @@ const Elements = ({ filterBy }) => {
 };
 
 
-const List = () => {
+const SceneDeviceList = ({ actions }) => {
     const { t } = useLanguage();
     const [filterBy, setFilterBy] = useState('');
-
-    useListHeaderTrail(t('Device scenes'));
 
     return (
         <ListPageShell>
@@ -89,7 +90,7 @@ const List = () => {
                     />
                 </ListFilterTitle>
                 <ListFilterActions>
-                    <AppScenesLink />
+                    { actions ?? <AppScenesLink /> }
                 </ListFilterActions>
             </ListFilterBar>
             <ListFilterScope filterBy={filterBy}>
@@ -102,7 +103,19 @@ const List = () => {
 };
 
 
+const List = () => {
+    const { t } = useLanguage();
+
+    useListHeaderTrail(t('Device scenes'));
+
+    return <SceneDeviceList />;
+};
+
+
 // Exported
+export { SceneDeviceList };
+
+
 export default () => {
     const { has } = useSceneHas();
     if (!has) return null;

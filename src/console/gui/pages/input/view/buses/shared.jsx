@@ -1,7 +1,7 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
 import {
-    useBusInputId, useBusOptions, useDevice,
+    useBusSourceId, useBusSourceInput, useBusOptions, useDevice,
     useInputBusAssignmentsReset, useOutputResetAllWithSource,
 } from '@magical-mixing/mixers-react';
 import {
@@ -21,18 +21,17 @@ import { DropdownMenuContent } from '../../../../components/base/dropdownMenuCon
 
 // Internal
 const BusAddOption = ({ busId, inputId }) => {
-    const {
-        has, value, set, get,
-    } = useBusInputId(busId);
+    const { has, set, options } = useBusSourceId(busId);
+    const { value: heard } = useBusSourceInput(busId);
 
-    const isOption = useMemo(() => !!get(inputId), [get, inputId]);
-    const assigned = useMemo(() => value === inputId, [value, inputId]);
+    const option = useMemo(() => options
+        .find(o => o.type === 'input' && o.inputId === inputId), [options, inputId]);
 
     const onSelect = useCallback(() => {
-        set(inputId);
-    }, [set, inputId]);
+        set(option.id);
+    }, [set, option]);
 
-    if (!has || !isOption || assigned) return null;
+    if (!has || !option || heard === inputId) return null;
 
     return (
         <DropdownMenu.Item onSelect={onSelect}>
@@ -111,14 +110,9 @@ export const ResetAssignments = ({ inputId }) => {
 
 
 export const BusEvaluator = ({ busId, inputId, children }) => {
-    const {
-        has, value, get,
-    } = useBusInputId(busId);
+    const { has, value } = useBusSourceInput(busId);
 
-    const isOption = useMemo(() => !!get(inputId), [get, inputId]);
-    const assigned = useMemo(() => value === inputId, [value, inputId]);
-
-    if (!has || !isOption || !assigned) return null;
+    if (!has || value !== inputId) return null;
 
     return children;
 };

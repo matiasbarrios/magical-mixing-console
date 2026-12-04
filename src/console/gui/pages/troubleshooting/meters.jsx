@@ -1,7 +1,7 @@
 // Requirements
 import { Box, Flex, Text } from '@radix-ui/themes';
 import {
-    useBusInputId, useBusInputTrimPost, useBusInputVolume, useBusOptions, useBusToMeter,
+    useBusSourceInput, useBusSourceTrimPost, useBusSourceVolume, useBusOptions, useBusToMeter,
     useInputGainPost, useOutputOptions, useOutputVolume,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../components/language';
@@ -31,7 +31,7 @@ const MeterRead = ({ label, value }) => (
 
 const InputVolumeMeter = ({ busId }) => {
     const { t } = useLanguage();
-    const { has, value } = useBusInputVolume(busId);
+    const { has, value } = useBusSourceVolume(busId);
 
     if (!has) return null;
 
@@ -51,7 +51,7 @@ const InputGainMeter = ({ inputId }) => {
 
 const InputTrimMeter = ({ busId, inputId }) => {
     const { t } = useLanguage();
-    const { has, value } = useBusInputTrimPost(busId, inputId);
+    const { has, value } = useBusSourceTrimPost(busId, inputId);
 
     if (!has) return null;
 
@@ -92,7 +92,7 @@ const Meters = ({ busId }) => {
     const { t } = useLanguage();
     const { mainOne } = useBusOptions();
     const { options } = useOutputOptions();
-    const { has, value } = useBusInputId(busId);
+    const { has, value } = useBusSourceInput(busId);
     const outputId = options.find(option => option.type === 'main')?.id;
     const inputId = has ? value : undefined;
     const mainId = mainOne?.id;

@@ -1,9 +1,8 @@
 // Requirements
 import { useCallback, useMemo } from 'react';
 import { Flex, Text } from '@radix-ui/themes';
-import { useLanguage } from '../../components/language';
 import ViewInput from './view/openInput';
-import Gain from './view/gain';
+import Gain, { useInputGainWords } from './view/gain';
 import Phantom from './view/phantom';
 import AssignedBuses from './listAssignedBuses';
 
@@ -18,15 +17,15 @@ const GainTrackStart = ({ label }) => (
 
 // Exported
 export default ({ inputId, inlineBuses = false }) => {
-    const { t } = useLanguage();
+    const { label: gainLabel } = useInputGainWords(inputId);
 
     const stopRowOpen = useCallback((e) => {
         e.stopPropagation();
     }, []);
 
     const gainTrackStart = useMemo(() => (
-        <GainTrackStart label={t('Gain')} />
-    ), [t]);
+        <GainTrackStart label={gainLabel} />
+    ), [gainLabel]);
 
     const assignedBuses = (
         <Flex

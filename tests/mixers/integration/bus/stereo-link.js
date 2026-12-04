@@ -11,7 +11,8 @@ describe('bus stereo link', () => {
 
     it('round-trips toggle on a linked channel pair', async () => {
         const device = await connectToVirtualX18();
-        const busId = 6;
+        // Channel 3, the left overhead of the linked pair
+        const busId = 2;
         const { bus } = device.features;
 
         try {

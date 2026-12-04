@@ -5,14 +5,17 @@ import {
 } from '@magical-mixing/mixers-react';
 import { useMemo } from 'react';
 import { useScreen } from '../../../../../../components/base/screen';
+import { useShortPortrait } from '../../../../../../components/layout/useShortPortrait';
 import { useLanguage } from '../../../../../../components/language';
-import { useUiSize } from '../../../../../../components/theme';
+import { useTheme, useUiSize } from '../../../../../../components/theme';
 import { TapDropdown } from '../../tap';
 import DisableOnOrLevelAbove from '../../disableOnOrLevelAbove';
 import Pan from '../../pan';
-import Level from '../../level';
+import Level, { useBusToMeterOnly } from '../../level';
 import { SourceBusNameArea, SourceQuickActions } from '../openFrom';
 import { SourceBusTabLinks } from '../sourceBusTabLinks';
+import { verticalColumnWidthGet } from '../../columnWidth';
+import { OnScreenColumn } from './onScreenColumn';
 
 
 // Internal
@@ -23,14 +26,20 @@ const CenteredRow = ({ mb, children }) => (
 );
 
 
-const ColumnInner = ({ busIdFrom, busIdTo }) => {
-    const { t } = useLanguage();
-    const {
-        xs, sm, isXSLandscape,
-    } = useScreen();
+const useColumnLayout = (busIdFrom, busIdTo) => {
+    const { xs, sm, isXSLandscape } = useScreen();
+    const isShortPortrait = useShortPortrait();
     const { meterSliderTrackSizePx, knobSizePx } = useUiSize();
+    const {
+        receptionShortcuts,
+        receptionPreviewSource,
+        receptionPreviewEq,
+        receptionPreviewCompressor,
+        receptionPreviewGate,
+        receptionPreviewSends,
+        busStripSize,
+    } = useTheme();
 
-    const { has: tapHas } = useBusToTap(busIdFrom, busIdTo);
     const { has: onHas, value: on } = useBusToOn(busIdFrom, busIdTo);
     const { has: panHas } = useBusToPan(busIdFrom, busIdTo);
     const { has: levelHas } = useBusToLevel(busIdFrom, busIdTo);
@@ -45,39 +54,58 @@ const ColumnInner = ({ busIdFrom, busIdTo }) => {
     const extended = useMemo(() => (!onHas || on) && (panHas || levelHas),
         [onHas, on, panHas, levelHas]);
 
-    const showFader = levelHas && extended;
+    const showStereoPan = useMemo(() => extended && stereoLinked && stereoLinkPair && panHas, [extended, stereoLinked, stereoLinkPair, panHas]);
+    const previewsOn = useMemo(() => receptionShortcuts && (
+        receptionPreviewSource || receptionPreviewEq || receptionPreviewCompressor
+        || receptionPreviewGate || receptionPreviewSends
+    ), [receptionShortcuts, receptionPreviewSource, receptionPreviewEq, receptionPreviewCompressor, receptionPreviewGate, receptionPreviewSends]);
+    const sideBySideActions = useMemo(() => isXSLandscape || (isShortPortrait && previewsOn), [isXSLandscape, isShortPortrait, previewsOn]);
 
-    const showStereoPan = extended && stereoLinked && stereoLinkPair && panHas;
+    const columnWidth = useMemo(() => verticalColumnWidthGet({
+        xs,
+        sm,
+        meterSliderTrackSizePx,
+        knobSizePx,
+        twoKnobs: showStereoPan || sideBySideActions,
+        busStripSize,
+    }), [meterSliderTrackSizePx, knobSizePx, showStereoPan, sideBySideActions, xs, sm, busStripSize]);
 
-    const columnWidth = useMemo(() => {
-        let sidePadding = 27;
-        let minWidth = 51;
-        let stereoGap = 12;
+    return {
+        onHas,
+        on,
+        panHas,
+        levelHas,
+        stereoLinked,
+        stereoLinkPair,
+        extended,
+        showStereoPan,
+        sideBySideActions,
+        columnWidth,
+    };
+};
 
-        if (xs) {
-            sidePadding = 15;
-            minWidth = 44;
-            stereoGap = 6;
-        } else if (sm) {
-            sidePadding = 20;
-            minWidth = 48;
-            stereoGap = 8;
-        }
 
-        const base = Math.max(minWidth, meterSliderTrackSizePx + sidePadding);
-        if (showStereoPan) {
-            return Math.max(base, knobSizePx * 2 + stereoGap);
-        }
-        return base;
-    }, [meterSliderTrackSizePx, knobSizePx, showStereoPan, xs, sm]);
+const ColumnInner = ({ busIdFrom, busIdTo, layout }) => {
+    const { t } = useLanguage();
+    const { isXSLandscape } = useScreen();
+    const {
+        onHas, on, levelHas, panHas, stereoLinked, stereoLinkPair,
+        extended, showStereoPan, sideBySideActions,
+    } = layout;
+
+    const { has: tapHas } = useBusToTap(busIdFrom, busIdTo);
+    const meterOnly = useBusToMeterOnly(busIdFrom, busIdTo);
+
+    const showFader = useMemo(() => levelHas && extended, [levelHas, extended]);
+
+    const showMeter = useMemo(() => meterOnly && (!onHas || on),
+        [meterOnly, onHas, on]);
 
     return (
         <Flex
             direction="column"
             align="center"
-            flexShrink="0"
-            width={`${columnWidth}px`}
-            minWidth={`${columnWidth}px`}
+            width="100%"
             height="100%"
             gapY="1"
         >
@@ -89,7 +117,7 @@ const ColumnInner = ({ busIdFrom, busIdTo }) => {
                     ariaLabel={t('Remove from sends')}
                 />
             </CenteredRow>
-            {showFader ? (
+            {showFader || showMeter ? (
                 <Flex
                     flexGrow="1"
                     align="center"
@@ -133,7 +161,7 @@ const ColumnInner = ({ busIdFrom, busIdTo }) => {
                         )}
                         <SourceQuickActions
                             busIdFrom={busIdFrom}
-                            stacked
+                            stacked={!sideBySideActions}
                         />
                     </Flex>
                 </CenteredRow>
@@ -142,6 +170,7 @@ const ColumnInner = ({ busIdFrom, busIdTo }) => {
                         busIdFrom={busIdFrom}
                         truncate
                         showIdentifier={!isXSLandscape}
+                        hideIcon={isXSLandscape}
                     />
                 </CenteredRow>
             </Flex>
@@ -151,6 +180,12 @@ const ColumnInner = ({ busIdFrom, busIdTo }) => {
 
 
 // Exported
-export default ({ busIdFrom, busIdTo }) => (
-    <ColumnInner busIdFrom={busIdFrom} busIdTo={busIdTo} />
-);
+export default ({ busIdFrom, busIdTo }) => {
+    const layout = useColumnLayout(busIdFrom, busIdTo);
+
+    return (
+        <OnScreenColumn id={busIdFrom} width={`${layout.columnWidth}px`}>
+            <ColumnInner busIdFrom={busIdFrom} busIdTo={busIdTo} layout={layout} />
+        </OnScreenColumn>
+    );
+};

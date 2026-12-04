@@ -4,6 +4,7 @@ import {
     busIsOfType,
     busOsc,
     busIdToMetersZeroId,
+    optionsForModel,
 } from '@magical-mixing/mixers/drivers/xair/device/bus/options.js';
 
 describe('bus options', () => {
@@ -14,6 +15,14 @@ describe('bus options', () => {
         expect(busOsc(21)).toBe('/bus/1');
         expect(busOsc(27)).toBe('/lr');
         expect(busOsc(28)).toBe('/config/solo');
+    });
+
+    it('shows the line Bus as USB on the XR12 and XR16, keeping 17/18 inside', () => {
+        const lineOf = model => optionsForModel(model).find(o => o.type === 'line');
+        expect(lineOf('XR18').number).toBe('17/18');
+        expect(lineOf('XR16').number).toBe('USB');
+        expect(lineOf('XR12').number).toBe('USB');
+        expect(busGet(16).number).toBe('17/18');
     });
 
     it('checks bus type membership', () => {

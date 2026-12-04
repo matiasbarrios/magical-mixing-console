@@ -87,7 +87,12 @@ const wizardChannelSendEnabled = (sends, dest) => {
 
 
 const useWizardChannelSendsApply = (busId, mainOne) => {
-    const { options: toOptions } = useBusToOptions(busId);
+    const { options: allToOptions } = useBusToOptions(busId);
+    // Only the destinations the sends step shows. A desk can offer more than one main or a
+    // send to the monitor bus, and the wizard has no say there.
+    const toOptions = useMemo(() => allToOptions.filter(dest => (
+        dest.type === 'secondary' || (mainOne && dest.id === mainOne.id)
+    )), [allToOptions, mainOne]);
     const { registryRef, register, unregister, version } = useSendApplyRegistry();
 
     const slots = useMemo(() => toOptions.map(dest => (
@@ -112,10 +117,9 @@ const useWizardChannelSendsApply = (busId, mainOne) => {
         toOptions.forEach((dest) => {
             const slot = registryRef.current.get(dest.id);
             if (!slot) return;
-            if (dest.type === 'main' && !mainOne) return;
             slot.apply(wizardChannelSendEnabled(sends, dest));
         });
-    }, [mainOne, registryRef, toOptions]);
+    }, [registryRef, toOptions]);
 
     return { apply, ready, slots };
 };
@@ -123,8 +127,12 @@ const useWizardChannelSendsApply = (busId, mainOne) => {
 
 const useWizardMonitorReceptionsApply = (monitorBusId) => {
     const { options: fromOptions } = useBusFromOptions(monitorBusId ?? 0);
-    const sources = useMemo(() => (monitorBusId === null ? [] : fromOptions),
-        [fromOptions, monitorBusId]);
+    // Only the channels the sources step lists. Other sources (aux ins, returns) keep the
+    // send they had, since the wizard never shows them.
+    const sources = useMemo(() => (monitorBusId === null
+        ? []
+        : fromOptions.filter(from => from.type === 'channel')),
+    [fromOptions, monitorBusId]);
     const { registryRef, register, unregister, version } = useSendApplyRegistry();
 
     const slots = useMemo(() => sources.map(from => (

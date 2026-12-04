@@ -70,7 +70,7 @@ describe('hotkeys match', () => {
             metaKey: false,
             shiftKey: false,
         }, bindings, isBusViewTabAction);
-        expect(actionId).toBe('busView.tab.input');
+        expect(actionId).toBe('busView.tab.source');
     });
 
     it('compares bindings', () => {

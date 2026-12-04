@@ -1,21 +1,23 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
 import {
-    Button, Flex, IconButton,
+    Flex, IconButton, Text,
 } from '@radix-ui/themes';
-import { TrashIcon } from '@radix-ui/react-icons';
+import { Pencil1Icon, PlayIcon, TrashIcon } from '@radix-ui/react-icons';
 import {
     useDevice, useSceneActive, useSceneErase, useSceneLoad, useSceneSave,
 } from '@magical-mixing/mixers-react';
+import SaveIcon from '../../components/base/saveIcon';
 import { Alert } from '../../components/base/alert';
 import { useLanguage } from '../../components/language';
 import { useUiSize } from '../../components/theme';
 import { ICON_STYLE } from '../../helpers/values';
 import { useActiveDeviceScene } from '../../components/activeScene';
-import ViewScene from './view/openScene';
+import ShowPosition from '../../components/showPosition';
 import LoadDialog from './loadDialog';
 import SaveDeviceDialog from './saveDeviceDialog';
-import { useSceneFinalName } from './view/name';
+import Edit from './edit';
+import { useSceneFinalName } from './name';
 
 
 // Exported
@@ -45,8 +47,10 @@ export default ({ sceneId }) => {
 
     const [loadOpened, setLoadOpened] = useState(false);
     const [saveOpened, setSaveOpened] = useState(false);
+    const [editOpened, setEditOpened] = useState(false);
     const loadShow = useCallback(() => setLoadOpened(true), []);
     const saveShow = useCallback(() => setSaveOpened(true), []);
+    const editShow = useCallback(() => setEditOpened(true), []);
 
     const stopRowOpen = useCallback((e) => {
         e.stopPropagation();
@@ -61,8 +65,9 @@ export default ({ sceneId }) => {
                 wrap="nowrap"
                 minWidth="0"
             >
-                <Flex flexShrink="0">
-                    <ViewScene sceneId={sceneId} />
+                <Flex flexShrink="0" minWidth="0" align="center" gapX="1">
+                    <ShowPosition type="scene" id={sceneId} />
+                    <Text size={textSize} truncate>{ name }</Text>
                 </Flex>
                 <Flex flexGrow="1" minWidth="0" />
                 <Flex
@@ -72,26 +77,6 @@ export default ({ sceneId }) => {
                     onPointerDown={stopRowOpen}
                     onClick={stopRowOpen}
                 >
-                    {occupied && (
-                        <Button
-                            size={textSize}
-                            variant="soft"
-                            color="gray"
-                            disabled={disabled}
-                            onClick={loadShow}
-                        >
-                            { t('Load') }
-                        </Button>
-                    )}
-                    <Button
-                        size={textSize}
-                        variant="soft"
-                        color="gray"
-                        disabled={disabled}
-                        onClick={saveShow}
-                    >
-                        { t('Save') }
-                    </Button>
                     {occupied && (
                         <Alert onAccept={erase} title={`${t('Erase')} ${name}`} accept={t('Erase')}>
                             {doOpen => (
@@ -109,6 +94,43 @@ export default ({ sceneId }) => {
                             )}
                         </Alert>
                     )}
+                    {occupied && (
+                        <IconButton
+                            size={textSize}
+                            variant="soft"
+                            radius="full"
+                            color="gray"
+                            disabled={disabled}
+                            onClick={editShow}
+                            aria-label={`${t('Rename')} ${name}`}
+                        >
+                            <Pencil1Icon style={ICON_STYLE} />
+                        </IconButton>
+                    )}
+                    {occupied && (
+                        <IconButton
+                            size={textSize}
+                            variant="soft"
+                            radius="full"
+                            color="gray"
+                            disabled={disabled}
+                            onClick={loadShow}
+                            aria-label={t('Load')}
+                        >
+                            <PlayIcon style={ICON_STYLE} />
+                        </IconButton>
+                    )}
+                    <IconButton
+                        size={textSize}
+                        variant="soft"
+                        radius="full"
+                        color="gray"
+                        disabled={disabled}
+                        onClick={saveShow}
+                        aria-label={t('Save')}
+                    >
+                        <SaveIcon />
+                    </IconButton>
                 </Flex>
             </Flex>
             {loadOpened && (
@@ -116,7 +138,15 @@ export default ({ sceneId }) => {
                     open={loadOpened}
                     onOpenChange={setLoadOpened}
                     name={name}
+                    sceneId={sceneId}
                     onAccept={doLoad}
+                />
+            )}
+            {editOpened && (
+                <Edit
+                    sceneId={sceneId}
+                    open={editOpened}
+                    onOpenChange={setEditOpened}
                 />
             )}
             {saveOpened && (

@@ -27,10 +27,10 @@ const APPEARANCE_ROW_HEIGHT_PX = 36;
 const APPEARANCE_DIALOG_CHROME_MAX_HEIGHT = 'calc(85dvh - 8rem)';
 
 const APPEARANCE_TAB_ROW_COUNTS = {
-    global: 4,
+    global: 5,
     header: 2,
     footer: 2,
-    'bus-reception': 6,
+    'bus-reception': 8,
 };
 
 const dialogStyle = {
@@ -130,10 +130,26 @@ const LAYOUT_OPTIONS = [
     { value: 'vertical', label: 'Vertical' },
 ];
 
+const BUS_METERS_OPTIONS = [
+    { value: 'source', label: 'Source signal' },
+    { value: 'received', label: 'What reaches the bus' },
+];
+
+const BUS_STRIP_SIZE_OPTIONS = [
+    { value: 'small', label: 'Small' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'large', label: 'Large' },
+];
+
+const METERS_RATE_OPTIONS = [
+    { value: 'smooth', label: 'Smooth (20 Hz)' },
+    { value: 'battery', label: 'Battery saver (10 Hz)' },
+];
+
 
 const GlobalTab = ({
     textSize, setTextSize, language, languageSet, theme, setTheme,
-    entityViewLayout, setEntityViewLayout,
+    entityViewLayout, setEntityViewLayout, metersRate, setMetersRate,
 }) => (
     <FormPanel>
         <SelectRow
@@ -160,28 +176,48 @@ const GlobalTab = ({
             options={LAYOUT_OPTIONS}
             onChange={setEntityViewLayout}
         />
+        <SelectRow
+            label="Meter rate"
+            value={metersRate}
+            options={METERS_RATE_OPTIONS}
+            onChange={setMetersRate}
+        />
     </FormPanel>
 );
 
 
 const BusReceptionTab = ({
+    busMeters, setBusMeters,
+    busStripSize, setBusStripSize,
     receptionShortcuts, receptionShortcutsToggle,
-    receptionPreviewInput, receptionPreviewInputToggle,
+    receptionPreviewSource, receptionPreviewSourceToggle,
     receptionPreviewEq, receptionPreviewEqToggle,
     receptionPreviewCompressor, receptionPreviewCompressorToggle,
     receptionPreviewGate, receptionPreviewGateToggle,
     receptionPreviewSends, receptionPreviewSendsToggle,
 }) => (
     <FormPanel>
+        <SelectRow
+            label="Meters in Sends and Reception"
+            value={busMeters}
+            options={BUS_METERS_OPTIONS}
+            onChange={setBusMeters}
+        />
+        <SelectRow
+            label="Bus strip size when vertical"
+            value={busStripSize}
+            options={BUS_STRIP_SIZE_OPTIONS}
+            onChange={setBusStripSize}
+        />
         <ToggleRow
-            label="Show input/eq/compressor/gate preview when enough space"
+            label="Show source/eq/compressor/gate preview when enough space"
             value={receptionShortcuts}
             onChange={receptionShortcutsToggle}
         />
         <ToggleRow
-            label="Input"
-            value={receptionPreviewInput}
-            onChange={receptionPreviewInputToggle}
+            label="Source"
+            value={receptionPreviewSource}
+            onChange={receptionPreviewSourceToggle}
             disabled={!receptionShortcuts}
         />
         <ToggleRow
@@ -212,7 +248,9 @@ const BusReceptionTab = ({
 );
 
 
-const FooterTab = ({ footerShown, footerToggle, mgShown, mgToggle }) => (
+const FooterTab = ({
+    footerShown, footerToggle, mgShown, mgToggle, talkbackShown, talkbackToggle,
+}) => (
     <FormPanel>
         <ToggleRow
             label="Always visible"
@@ -223,6 +261,11 @@ const FooterTab = ({ footerShown, footerToggle, mgShown, mgToggle }) => (
             label="Mute groups"
             value={mgShown}
             onChange={mgToggle}
+        />
+        <ToggleRow
+            label="Talkback"
+            value={talkbackShown}
+            onChange={talkbackToggle}
         />
     </FormPanel>
 );
@@ -252,17 +295,21 @@ const AppearanceDialog = ({ open, onOpenChange }) => {
     const {
         theme, setTheme, textSize, setTextSize,
         receptionShortcuts, setReceptionShortcuts,
-        receptionPreviewInput, setReceptionPreviewInput,
+        receptionPreviewSource, setReceptionPreviewSource,
         receptionPreviewEq, setReceptionPreviewEq,
         receptionPreviewCompressor, setReceptionPreviewCompressor,
         receptionPreviewGate, setReceptionPreviewGate,
         receptionPreviewSends, setReceptionPreviewSends,
+        busMeters, setBusMeters,
+        busStripSize, setBusStripSize,
+        metersRate, setMetersRate,
         entityViewLayout, setEntityViewLayout,
         headerWizardWandShown, setHeaderWizardWandShown,
         headerNavigation, setHeaderNavigation,
     } = useTheme();
     const {
         shown: footerShown, toggle: footerToggle, mgShown, mgToggle,
+        talkbackShown, talkbackToggle,
     } = useFooter();
     const [activeTab, setActiveTab] = useState('global');
 
@@ -276,8 +323,8 @@ const AppearanceDialog = ({ open, onOpenChange }) => {
     const receptionShortcutsToggle = useCallback(() => setReceptionShortcuts(!receptionShortcuts),
         [receptionShortcuts, setReceptionShortcuts]);
 
-    const receptionPreviewInputToggle = useCallback(() => setReceptionPreviewInput(!receptionPreviewInput),
-        [receptionPreviewInput, setReceptionPreviewInput]);
+    const receptionPreviewSourceToggle = useCallback(() => setReceptionPreviewSource(!receptionPreviewSource),
+        [receptionPreviewSource, setReceptionPreviewSource]);
 
     const receptionPreviewEqToggle = useCallback(() => setReceptionPreviewEq(!receptionPreviewEq),
         [receptionPreviewEq, setReceptionPreviewEq]);
@@ -342,6 +389,8 @@ const AppearanceDialog = ({ open, onOpenChange }) => {
                             setTheme={setTheme}
                             entityViewLayout={entityViewLayout}
                             setEntityViewLayout={setEntityViewLayout}
+                            metersRate={metersRate}
+                            setMetersRate={setMetersRate}
                         />
                     )}
                     {activeTab === 'header' && (
@@ -358,14 +407,20 @@ const AppearanceDialog = ({ open, onOpenChange }) => {
                             footerToggle={footerToggle}
                             mgShown={mgShown}
                             mgToggle={mgToggle}
+                            talkbackShown={talkbackShown}
+                            talkbackToggle={talkbackToggle}
                         />
                     )}
                     {activeTab === 'bus-reception' && (
                         <BusReceptionTab
+                            busMeters={busMeters}
+                            setBusMeters={setBusMeters}
+                            busStripSize={busStripSize}
+                            setBusStripSize={setBusStripSize}
                             receptionShortcuts={receptionShortcuts}
                             receptionShortcutsToggle={receptionShortcutsToggle}
-                            receptionPreviewInput={receptionPreviewInput}
-                            receptionPreviewInputToggle={receptionPreviewInputToggle}
+                            receptionPreviewSource={receptionPreviewSource}
+                            receptionPreviewSourceToggle={receptionPreviewSourceToggle}
                             receptionPreviewEq={receptionPreviewEq}
                             receptionPreviewEqToggle={receptionPreviewEqToggle}
                             receptionPreviewCompressor={receptionPreviewCompressor}

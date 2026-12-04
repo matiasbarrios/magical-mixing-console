@@ -51,7 +51,7 @@ const BusRowInner = ({
             minWidth="0"
         >
             <Flex flexShrink="0">
-                <BusIconNameLink busId={busId} size="1" variant="ghost" />
+                <BusIconNameLink busId={busId} size="1" variant="ghost" tab="mg" />
             </Flex>
             <Flex flexGrow="1" minWidth="0" />
             <Flex
@@ -61,8 +61,8 @@ const BusRowInner = ({
                 onPointerDown={stopRowOpen}
                 onClick={stopRowOpen}
             >
-                {onHas && on && <Mute busId={busId} />}
                 {onHas && <UnassignBus set={set} />}
+                {onHas && on && <Mute busId={busId} />}
             </Flex>
         </Flex>
     );

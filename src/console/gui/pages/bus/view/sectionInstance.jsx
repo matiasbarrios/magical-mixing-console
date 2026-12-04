@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { useDevice } from '@magical-mixing/mixers-react';
 import { useFallbackBusesSorted } from '../../../components/fallback';
 import { useLanguage } from '../../../components/language';
+import { useVocabulary } from '../../../components/language/vocabulary';
 import { DropdownMenuTrigger } from '../../../components/base/dropdownMenuTrigger';
 import { DropdownMenuContent } from '../../../components/base/dropdownMenuContent';
 import { BusIconNameLabeled } from './name';
@@ -14,7 +15,8 @@ import { buildBusMenuSections, useBusMenuContent } from './menu';
 // Constants
 const quickMenuOpts = { quickAccess: true };
 
-const buildQuickMenuSections = buses => buildBusMenuSections(buses, quickMenuOpts);
+const buildQuickMenuSections = (buses, plural) => (
+    buildBusMenuSections(buses, plural, quickMenuOpts));
 
 
 // Exported
@@ -22,13 +24,14 @@ export default ({ busId, color = 'gray' }) => {
     const { disabled } = useDevice();
     const navigate = useNavigate();
     const { t } = useLanguage();
+    const { plural } = useVocabulary();
     const { sortedBuses } = useFallbackBusesSorted();
 
     const [opened, setOpened] = useState(false);
     const toggleOpened = useCallback(() => setOpened(o => !o), []);
 
-    const menuSections = useMemo(() => buildQuickMenuSections(sortedBuses),
-        [sortedBuses]);
+    const menuSections = useMemo(() => buildQuickMenuSections(sortedBuses, plural),
+        [sortedBuses, plural]);
     const menuContent = useBusMenuContent(menuSections);
     const hasBuses = menuSections.length > 0;
     const goToList = useCallback(() => navigate('/bus/list'), [navigate]);

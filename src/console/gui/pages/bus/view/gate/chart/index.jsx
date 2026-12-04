@@ -8,11 +8,14 @@ import {
     useBusGateOn, useBusGateRange, useBusGateThreshold, useDevice,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../../../components/language';
+import {
+    createSettle, settleRedraw, settleStop, settleTo,
+} from '../../../../../helpers/settle';
 import { createChart } from './chart';
 import { createResult, updateResult } from './result';
 import { createOrUpdateThreshold } from './threshold';
-import { createGainReduction, updateGainReduction } from './gainReduction';
-import { createKey, updateKey } from './key';
+import { createGainReduction, drawGainReduction } from './gainReduction';
+import { createKey, drawKey } from './key';
 import { createCenter } from './center';
 
 
@@ -67,6 +70,17 @@ export default ({ busId }) => {
     const boxRef = useRef(null);
     const chartRef = useRef({});
     const parametersRef = useRef({});
+    const levelsRef = useRef(null);
+
+    if (!levelsRef.current) {
+        levelsRef.current = createSettle((levels) => {
+            const chart = chartRef.current;
+            if (!chart?.created) return;
+            const parameters = { ...parametersRef.current, ...levels };
+            drawGainReduction(chart, parameters);
+            drawKey(chart, parameters);
+        });
+    }
 
     const onThresholdChanged = useCallback((v) => {
         updateResult(chartRef.current, parametersRef.current);
@@ -80,29 +94,35 @@ export default ({ busId }) => {
         chartRef.current = createChart(boxRef.current, minimum, maximum);
         createCenter(chartRef.current);
         createResult(chartRef.current, parametersRef.current);
-        createGainReduction(chartRef.current, parametersRef.current);
-        createKey(chartRef.current, parametersRef.current);
+        createGainReduction(chartRef.current);
+        createKey(chartRef.current);
+        settleRedraw(levelsRef.current);
         createOrUpdateThreshold(chartRef.current, parametersRef
             .current, onThresholdChanged, thresholdLabel);
     }, [minimum, maximum, onThresholdChanged, thresholdLabel]);
 
     useEffect(() => {
         createRefs();
-        return () => { chartRef.current = null; };
+        return () => {
+            settleStop(levelsRef.current);
+            chartRef.current = null;
+        };
     }, [busId, createRefs]);
 
-    // On resize
+    // The box resizes without the window, e.g. when the controls move below.
     useEffect(() => {
-        window.addEventListener('resize', createRefs);
-        return () => window.removeEventListener('resize', createRefs);
-    }, [createRefs]);
+        const element = boxRef.current;
+        if (!element) return undefined;
+        const observer = new ResizeObserver(() => createRefs());
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [createRefs, thresholdHas]);
 
     useEffect(() => {
         if (!chartRef.current?.created) return;
         parametersRef.current.mode = mode;
         parametersRef.current.range = range;
         updateResult(chartRef.current, parametersRef.current);
-        updateKey(chartRef.current, parametersRef.current);
     }, [mode, range]);
 
     useEffect(() => {
@@ -117,16 +137,8 @@ export default ({ busId }) => {
     useEffect(() => {
         if (!chartRef.current?.created) return;
         parametersRef.current.isOff = isOff;
-        parametersRef.current.gainReduction = gainReduction;
-        updateGainReduction(chartRef.current, parametersRef.current);
-        updateKey(chartRef.current, parametersRef.current);
-    }, [gainReduction, isOff]);
-
-    useEffect(() => {
-        if (!chartRef.current?.created) return;
-        parametersRef.current.key = key;
-        updateKey(chartRef.current, parametersRef.current);
-    }, [key]);
+        settleTo(levelsRef.current, { gainReduction, key });
+    }, [gainReduction, key, isOff]);
 
     if (!thresholdHas) return null;
 

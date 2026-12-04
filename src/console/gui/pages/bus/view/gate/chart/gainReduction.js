@@ -1,5 +1,5 @@
 // Requirements
-import { easeLinear, line } from 'd3';
+import { line } from 'd3';
 import { COLORS } from './constants';
 
 
@@ -18,39 +18,22 @@ const getPoints = (chart, parameters) => {
 
 
 // Exported
-export const createGainReduction = (chart, parameters) => {
+export const createGainReduction = (chart) => {
     const { gainReductionContainer, xScale, yScaleLeft } = chart;
 
-    const points = getPoints(chart, parameters);
-
-    // Build the function for creating the line
     chart.gainReductionLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]));
 
-    // Creating the line
-    gainReductionContainer.selectAll('#gateLineGainReduction')
-        .data([points])
-        .enter()
-        .append('path')
+    chart.gainReductionPath = gainReductionContainer.append('path')
         .attr('id', 'gateLineGainReduction')
         .attr('fill', 'none')
         .attr('stroke', COLORS.gainReduction)
         .attr('stroke-opacity', 0.8)
-        .attr('stroke-width', 10)
-        .attr('d', chart.gainReductionLine);
+        .attr('stroke-width', 10);
 };
 
 
-export const updateGainReduction = (chart, parameters) => {
-    const { gainReductionContainer, gainReductionLine } = chart;
-
-    const points = getPoints(chart, parameters);
-
-    gainReductionContainer.selectAll('#gateLineGainReduction')
-        .data([points])
-        .transition()
-        .duration(150)
-        .ease(easeLinear)
-        .attr('d', gainReductionLine);
+export const drawGainReduction = (chart, parameters) => {
+    chart.gainReductionPath.attr('d', chart.gainReductionLine(getPoints(chart, parameters)));
 };

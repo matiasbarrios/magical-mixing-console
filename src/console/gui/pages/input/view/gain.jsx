@@ -1,7 +1,7 @@
 // Requirements
 import { useCallback, useMemo, useState } from 'react';
 import { Dialog, Flex } from '@radix-ui/themes';
-import { useInputGain, useInputGainPost } from '@magical-mixing/mixers-react';
+import { useInputGain, useInputGainPost, useInputOptions } from '@magical-mixing/mixers-react';
 import { scaleLinear } from 'd3';
 import { useLanguage } from '../../../components/language';
 import { useUiSize } from '../../../components/theme';
@@ -10,6 +10,14 @@ import DialogHeader from '../../../components/base/dialogHeader';
 import { Meter, MeterSlider } from '../../../components/base/meterSlider';
 import { minus60To0ToDecimal, ONE } from '../../../helpers/values';
 import { InputName, useInputNameTranslated } from './name';
+
+
+// Constants
+const WORDS = {
+    gain: { label: 'Gain', set: 'Set the gain', low: 'Gain may be too low' },
+    // A line Input has no preamp: its gain is a digital trim
+    trim: { label: 'Trim', set: 'Set the trim', low: 'Trim may be too low' },
+};
 
 
 // Internal
@@ -61,14 +69,26 @@ const GainMeterSlider = ({
 
 
 // Exported
+export const useInputGainWords = (inputId) => {
+    const { t } = useLanguage();
+    const { get } = useInputOptions();
+    const isTrim = get(inputId)?.type === 'line';
+
+    return useMemo(() => {
+        const words = isTrim ? WORDS.trim : WORDS.gain;
+        return { label: t(words.label), set: t(words.set), low: t(words.low) };
+    }, [t, isTrim]);
+};
+
+
 export default ({
     inputId, minWidth, maxWidth, label, isVertical = false,
 }) => {
-    const { t } = useLanguage();
     const { textSize } = useUiSize();
     const {
         has, value, set, minimum, maximum,
     } = useInputGain(inputId);
+    const words = useInputGainWords(inputId);
 
     const { name } = useInputNameTranslated(inputId);
 
@@ -78,7 +98,7 @@ export default ({
 
     const doReset = useCallback(() => { set(0); }, [set]);
 
-    const ariaLabel = useMemo(() => `${t('Gain')}: ${name}`, [t, name]);
+    const ariaLabel = useMemo(() => `${words.label}: ${name}`, [words, name]);
 
     if (!has) return null;
 
@@ -116,7 +136,7 @@ export default ({
                         <InputName inputId={inputId} />
                     </DialogHeader>
                     <Dialog.Description size={textSize} mb="4">
-                        { t('Set the gain') }
+                        { words.set }
                     </Dialog.Description>
                     <DecimalInput
                         value={value}

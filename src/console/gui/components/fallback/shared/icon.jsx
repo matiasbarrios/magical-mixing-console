@@ -46,6 +46,7 @@ import Turntable from '../../icons/turntable';
 import Violin from '../../icons/violin';
 import Vocals from '../../icons/vocals';
 import Xylophone from '../../icons/xylophone';
+import { x32IconComponents, x32IconOptions } from '../../icons/x32/catalog';
 
 
 // Constants
@@ -93,10 +94,11 @@ const idToComponent = {
     violin: Violin,
     vocals: Vocals,
     xylophone: Xylophone,
+    ...x32IconComponents,
 };
 
 
-const iconOptions = [
+const appIconOptions = [
     { id: 'none', name: 'None' },
     { id: 'accordion', name: 'Accordion' },
     { id: 'acoustic-guitar', name: 'Acoustic guitar' },
@@ -143,6 +145,21 @@ const iconOptions = [
 ];
 
 
+const x32IdByComponent = new Map(Object.entries(x32IconComponents).map(([id, c]) => [c, id]));
+
+// An X32 picture that reuses an app drawing takes its place: the desk can store it.
+const iconAliases = Object.fromEntries(appIconOptions
+    .filter(o => x32IdByComponent.has(idToComponent[o.id]))
+    .map(o => [o.id, x32IdByComponent.get(idToComponent[o.id])]));
+
+const iconOptions = [
+    ...appIconOptions.filter(o => !iconAliases[o.id]),
+    ...x32IconOptions,
+];
+
+const resolveIconId = id => iconAliases[id] ?? id;
+
+
 // Exported
 export { iconOptions };
 
@@ -173,7 +190,7 @@ export const useFallbackIcons = (type) => {
 export const useFallbackIcon = (type, id) => {
     const { iconGet, iconSet } = useFallbackIcons(type);
 
-    const value = useMemo(() => iconGet(id) || null, [id, iconGet]);
+    const value = useMemo(() => resolveIconId(iconGet(id) || null), [id, iconGet]);
     const set = useCallback(iconId => iconSet(id, iconId), [id, iconSet]);
 
     return {

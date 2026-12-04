@@ -2,7 +2,7 @@
 
 Inventory and **target pattern** for entity list screens and embedded list views in `src/console/gui/`.
 
-For subscription and performance rules when building lists, see [GUI.md](./GUI.md). For app shell, header, and entity view shells, see [LAYOUT.md](./LAYOUT.md). For routes and entities, see [CONCEPTS.md](../reference/CONCEPTS.md).
+For subscription and performance rules when building lists, see [GUI.md](./GUI.md). For app shell, header, and entity view shells, see [LAYOUT.md](./LAYOUT.md). For routes and entities, see [GLOSSARY.md](../reference/GLOSSARY.md).
 
 ---
 
@@ -16,7 +16,7 @@ For subscription and performance rules when building lists, see [GUI.md](./GUI.m
 
 ### Out of scope
 
-Parameter/settings rows (`LabelControlTable.Row` for a single control): bus input/monitor/fx/insert tabs, FX parameters, device settings, vault detail key/value view.
+Parameter/settings rows (`LabelControlTable.Row` for a single control): bus source/monitor/fx/insert tabs, FX parameters, device settings, vault detail key/value view.
 
 ### Exceptions
 

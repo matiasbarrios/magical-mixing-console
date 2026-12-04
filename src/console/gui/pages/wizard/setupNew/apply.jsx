@@ -32,12 +32,12 @@ import {
     useBusGateSidechainSource,
     useBusGateSidechainType,
     useBusGateThreshold,
-    useBusInputId,
+    useBusSourceId,
     useBusLevel,
     useBusMute,
     useBusName,
     useBusOptions,
-    useBusOutputAssignmentApply,
+    useBusDestinationApply,
     useBusReset,
     useBusStereoLink,
     useBusToLevel,
@@ -216,7 +216,7 @@ export default ({ state, onComplete, onError }) => {
     const { has: nameHas, set: setName } = useBusName(busId);
     const { set: setIcon } = useFallbackBusIcon(busId);
     const { set: setColor } = useFallbackBusColor(busId);
-    const { has: inputHas, set: setInput } = useBusInputId(busId);
+    const { has: inputHas, set: setInput } = useBusSourceId(busId);
     const { has: stereoLinkHas, set: setStereoLink } = useBusStereoLink(busId);
     const applyEqualizer = useEqualizerPresetHooks(busId).apply;
     const { reset: resetEqualizer } = useBusEqualizerParametricReset(busId);
@@ -254,7 +254,7 @@ export default ({ state, onComplete, onError }) => {
     const {
         apply: applyOutput,
         ready: outputReady,
-    } = useBusOutputAssignmentApply(busId, state.outputId);
+    } = useBusDestinationApply(busId, state.destination);
 
     const { vaults: compressorVaults, vaultLoad: loadCompressorVault } = useVault('preset-compressor');
     const { vaults: gateVaults, vaultLoad: loadGateVault } = useVault('preset-gate');

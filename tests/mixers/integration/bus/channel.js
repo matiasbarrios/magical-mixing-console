@@ -11,7 +11,8 @@ describe('bus channel parameters', () => {
 
     it('round-trips over UDP', async () => {
         const device = await connectToVirtualX18();
-        const busId = 0;
+        // Channel 12, the first vocal
+        const busId = 11;
         const { bus } = device.features;
 
         const parameters = [
@@ -26,7 +27,7 @@ describe('bus channel parameters', () => {
                 label: 'color',
                 feature: bus.color,
                 ids: [busId],
-                initial: 4,
+                initial: 7,
                 value: 2,
             },
             {

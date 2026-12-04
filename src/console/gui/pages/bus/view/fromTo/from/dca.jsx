@@ -2,9 +2,10 @@
 import { useCallback, useState } from 'react';
 import { Flex } from '@radix-ui/themes';
 import Mute from '../../../../dca/view/mute';
-import Solo from '../../../../dca/view/solo';
+import Solo, { DcaBusesOn } from '../../../../dca/view/solo';
 import { DcaIconNameLink } from '../../../../dca/view/name';
 import Edit from '../../edit';
+import { FallbackDcaSolo } from '../../../../../components/fallback';
 
 
 // Exported
@@ -41,3 +42,14 @@ export const DcaFrom = ({ dcaId }) => {
         </Flex>
     );
 };
+
+
+export const DcaFromSoloed = ({ dcaId }) => (
+    <FallbackDcaSolo dcaId={dcaId}>
+        {({ has, value }) => (has && value ? (
+            <DcaBusesOn dcaId={dcaId}>
+                {busesOnIds => (busesOnIds.length > 0 ? <DcaFrom dcaId={dcaId} /> : null)}
+            </DcaBusesOn>
+        ) : null)}
+    </FallbackDcaSolo>
+);

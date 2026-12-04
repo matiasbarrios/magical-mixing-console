@@ -25,3 +25,9 @@ export const vaultEdit = (vaultId, vaultName) => call('vaultEdit', vaultId, vaul
 
 
 export const vaultReplace = (vaultId, vaultContents) => call('vaultReplace', vaultId, vaultContents);
+
+
+export const cacheLoad = key => call('cacheLoad', key);
+
+
+export const cacheSave = (key, values) => call('cacheSave', key, values);

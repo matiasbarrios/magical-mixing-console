@@ -19,10 +19,19 @@ import { MeterSlider } from '../../../components/base/meterSlider';
 import { ONE } from '../../../helpers/values';
 import { Knob } from '../../../components/base/knob';
 import { DropdownSelect } from '../../../components/base/dropdownSelect';
+import ConditionalScrollX from '../../../components/base/conditionalScrollX';
+import { useUiSize } from '../../../components/theme';
 
 
 // Constants
 const TAP_ACTIVE_TIMEOUT = 200;
+
+const GRAPHIC_EQ_HEIGHT = '16rem';
+
+const graphicEqLabelStyle = {
+    fontSize: '10px',
+    color: 'var(--gray-a9)',
+};
 
 
 // Variables
@@ -433,6 +442,115 @@ const Parameter = ({
 };
 
 
+const GraphicEqBand = ({ fxId, typeId, parameter }) => {
+    const { t } = useLanguage();
+    const { disabled } = useDevice();
+    const { meterSliderTrackSizePx, textSize } = useUiSize();
+    const { has, value, set } = useFxParametersParameter(fxId, typeId, parameter.id);
+    const { minimum, maximum } = parameter;
+
+    const valueToDecimal = useMemo(() => scaleLinear()
+        .domain([minimum, maximum]).range([0, ONE]), [minimum, maximum]);
+    const decimalToValue = useMemo(() => valueToDecimal.invert, [valueToDecimal]);
+
+    const [opened, setOpened] = useState(false);
+    const doOpen = useCallback(() => setOpened(true), [setOpened]);
+    const doClose = useCallback(() => setOpened(false), [setOpened]);
+    const doReset = useCallback(() => { set(0); }, [set]);
+
+    if (!has || value === undefined) return null;
+
+    return (
+        <Flex
+            direction="column"
+            align="center"
+            flexShrink="0"
+            minWidth={`${meterSliderTrackSizePx}px`}
+            maxWidth={`${meterSliderTrackSizePx}px`}
+        >
+            <Flex flexGrow="1" align="center">
+                <MeterSlider
+                    value={value}
+                    set={set}
+                    minimum={minimum}
+                    maximum={maximum}
+                    valueToDecimal={valueToDecimal}
+                    decimalToValue={decimalToValue}
+                    onDisplayedValueClicked={doOpen}
+                    onResetValueClicked={doReset}
+                    ariaLabel={parameter.name}
+                    disabled={disabled}
+                    isVertical
+                    valueShowAlways
+                    decimalsToShow={parameter.precision}
+                />
+                <Dialog.Root open={opened} onOpenChange={setOpened}>
+                    <Dialog.Content aria-describedby={undefined}>
+                        <DialogHeader>
+                            { parameter.name }
+                        </DialogHeader>
+                        <Dialog.Description size={textSize} mb="4">
+                            { t('Set the level') }
+                        </Dialog.Description>
+                        <DecimalInput
+                            value={value}
+                            set={set}
+                            onEnter={doClose}
+                            allowNegativeValue
+                            minimum={minimum}
+                            maximum={maximum}
+                            decimalsLimit={parameter.precision}
+                        />
+                    </Dialog.Content>
+                </Dialog.Root>
+            </Flex>
+            <Flex align="center" justify="center" height="20px">
+                <span style={graphicEqLabelStyle}>{ parameter.name }</span>
+            </Flex>
+        </Flex>
+    );
+};
+
+
+const GraphicEq = ({
+    fxId, typeId, side, master, parameters,
+}) => (
+    <LabelControlTable.Row>
+        <LabelControlTable.Cell colSpan={2}>
+            {side && <Text size="1" color="gray">{ side }</Text>}
+            <ConditionalScrollX fill={false}>
+                <Flex gapX="1" height={GRAPHIC_EQ_HEIGHT} px="1" pb="2" width="max-content" align="stretch">
+                    {master && (
+                        <Flex flexShrink="0" ml="1" mr="4">
+                            <GraphicEqBand fxId={fxId} typeId={typeId} parameter={master} />
+                        </Flex>
+                    )}
+                    {parameters.map(p => (
+                        <GraphicEqBand key={p.id} fxId={fxId} typeId={typeId} parameter={p} />
+                    ))}
+                </Flex>
+            </ConditionalScrollX>
+        </LabelControlTable.Cell>
+    </LabelControlTable.Row>
+);
+
+
+// Consecutive graphic EQ bands are drawn together, and the Master after them joins them.
+// Everything else is one row each.
+const groupsBuild = options => options.reduce((groups, p) => {
+    const last = groups[groups.length - 1];
+    const open = last?.graphicEq && !last.master;
+    if (p.component === 'graphicEq' && open) {
+        last.parameters.push(p);
+    } else if (p.component === 'graphicEqMaster' && open) {
+        last.master = p;
+    } else {
+        groups.push({ graphicEq: p.component === 'graphicEq', parameters: [p] });
+    }
+    return groups;
+}, []);
+
+
 const LinkAB = ({ options, controlSize = '2' }) => {
     const { t } = useLanguage();
     const { disabled } = useDevice();
@@ -479,19 +597,39 @@ const Parameters = ({
         return b || null;
     }, [options]);
 
+    const groups = useMemo(() => groupsBuild(options), [options]);
+
+    // A dual graphic EQ has one row per side, A then B; a stereo one needs no name
+    const sides = useMemo(() => {
+        const rows = groups.filter(g => g.graphicEq);
+        if (rows.length < 2) return {};
+        return Object.fromEntries(rows.map((g, i) => [g.parameters[0].id, String.fromCharCode(65 + i)]));
+    }, [groups]);
+
     return (
         <>
             <LinkAB options={options} controlSize={controlSize} />
-            {options.map(p => (
-                <Parameter
-                    key={p.id}
-                    fxId={fxId}
-                    typeId={typeId}
-                    parameter={p}
-                    opposite={abLinked ? getOpposite(p) : null}
-                    controlSize={controlSize}
-                />
-            ))}
+            {groups.map(g => (g.graphicEq
+                ? (
+                    <GraphicEq
+                        key={g.parameters[0].id}
+                        fxId={fxId}
+                        typeId={typeId}
+                        side={sides[g.parameters[0].id]}
+                        master={g.master}
+                        parameters={g.parameters}
+                    />
+                )
+                : (
+                    <Parameter
+                        key={g.parameters[0].id}
+                        fxId={fxId}
+                        typeId={typeId}
+                        parameter={g.parameters[0]}
+                        opposite={abLinked ? getOpposite(g.parameters[0]) : null}
+                        controlSize={controlSize}
+                    />
+                )))}
         </>
     );
 };

@@ -1,15 +1,14 @@
 // Requirements
 import { Flex } from '@radix-ui/themes';
 import { useInputGain, useInputPhantom } from '@magical-mixing/mixers-react';
-import { useLanguage } from '../../../components/language';
 import EditButton from './editButton';
 import Phantom from './phantom';
-import Gain from './gain';
+import Gain, { useInputGainWords } from './gain';
 
 
 // Exported
 export default ({ inputId }) => {
-    const { t } = useLanguage();
+    const { label: gainLabel } = useInputGainWords(inputId);
     const { has: gainHas } = useInputGain(inputId);
     const { has: phantomHas } = useInputPhantom(inputId);
 
@@ -18,7 +17,7 @@ export default ({ inputId }) => {
             <EditButton inputId={inputId} />
             {gainHas && (
                 <Flex flexGrow="1" minWidth="0" width="100%">
-                    <Gain inputId={inputId} minWidth="0" fullWidth label={t('Gain')} />
+                    <Gain inputId={inputId} minWidth="0" fullWidth label={gainLabel} />
                 </Flex>
             )}
             {phantomHas && (

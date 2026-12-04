@@ -52,13 +52,11 @@ const pathHasRecursive = ({
     const subFeatureName = getNestedFeatureAndIds(path, ids);
     const subFeature = accessSubFeature(feature, subFeatureName, subpaths);
 
-    // Are we done?
     if (!subpaths.length) {
         hasCall(subFeature, ids, () => {}, has => onHasResolved(has));
         return;
     }
 
-    // Recurse
     hasCall(subFeature, ids, () => {
         pathHasRecursive({
             feature: subFeature,
@@ -81,7 +79,6 @@ const pathGetRecursive = ({
     const subFeatureName = getNestedFeatureAndIds(path, ids);
     const subFeature = accessSubFeature(feature, subFeatureName, subpaths);
 
-    // Are we done?
     if (!subpaths.length) {
         hasGetOnlyOnce(
             subFeature, ids, onGotten, onHasResolved, onFailed
@@ -89,7 +86,6 @@ const pathGetRecursive = ({
         return;
     }
 
-    // Recurse
     hasCall(subFeature, ids, () => {
         pathGetRecursive({
             feature: subFeature,
@@ -113,15 +109,12 @@ const pathSetRecursive = ({
     const subFeatureName = getNestedFeatureAndIds(path, ids);
     const subFeature = accessSubFeature(feature, subFeatureName, subpaths);
 
-    // Are we done?
     if (!subpaths.length) {
-        // console.log('path set', [...ancestors, subFeatureName], ids, value);
         if (value === defaultOption) hasSetDefaultOption(subFeature, ids);
         else hasSet(subFeature, ids, value);
         return;
     }
 
-    // Recurse
     hasCall(subFeature, ids, () => {
         pathSetRecursive({
             feature: subFeature,

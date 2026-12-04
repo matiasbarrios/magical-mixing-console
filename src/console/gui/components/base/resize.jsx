@@ -2,7 +2,7 @@
 import { useLayoutEffect, useState } from 'react';
 
 
-// Epxorted
+// Exported
 export const useResizeObserver = (ref) => {
     const [size, setSize] = useState({ width: 0, height: 0 });
 

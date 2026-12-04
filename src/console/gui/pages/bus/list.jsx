@@ -25,7 +25,8 @@ import { DropdownMenuTrigger } from '../../components/base/dropdownMenuTrigger';
 import { ICON_STYLE } from '../../helpers/values';
 import ListStack from '../../components/layout/list/stack';
 import { Alert } from '../../components/base/alert';
-import { formatBusIdentifierShort, useBusNameTranslated } from './view/name';
+import { useVocabulary } from '../../components/language/vocabulary';
+import { useBusNameTranslated } from './view/name';
 import Edit from './view/edit';
 import ListRow from './listRow';
 import { DropdownMenuContent } from './../../components/base/dropdownMenuContent';
@@ -66,14 +67,15 @@ const Element = ({
     bus, filterBy, filtered, onEdit,
 }) => {
     const { name } = useBusNameTranslated(bus.id);
+    const { identifierShort } = useVocabulary();
 
     const hide = useMemo(() => {
         const filterLower = filterBy.toLowerCase();
-        const identifier = formatBusIdentifierShort(bus.type, bus.number) || '';
+        const identifier = identifierShort(bus.type, bus.number) || '';
         return !bus.type.toLowerCase().includes(filterLower)
             && !name.toLowerCase().includes(filterLower)
             && !identifier.toLowerCase().includes(filterLower);
-    }, [bus.type, bus.number, filterBy, name]);
+    }, [bus.type, bus.number, filterBy, name, identifierShort]);
 
     useEffect(() => {
         if (!hide) filtered.current.push(bus.id);

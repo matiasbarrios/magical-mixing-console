@@ -4,7 +4,10 @@ import {
 } from 'react';
 import { ucFirst } from '../../helpers/format';
 import { useSettings } from '../global/settings';
-import { getOSLanguage, getTranslation } from './translations';
+import {
+    DEFAULT_LANGUAGE, LANGUAGE_OPTIONS, getOSLanguage, getTranslation,
+} from './translations';
+import { useVocabulary } from './vocabulary';
 
 
 // Variables
@@ -13,8 +16,14 @@ const Context = createContext({});
 
 // Exported
 export const LanguageProvider = ({ children }) => {
-    const [language, languageSet] = useSettings('language', getOSLanguage());
+    const [languageStored, languageSet] = useSettings('language', getOSLanguage());
     const [translateConcepts, translateConceptsSet] = useSettings('translate-concepts', false);
+
+    const language = useMemo(() => (
+        LANGUAGE_OPTIONS.some(o => o.value === languageStored)
+            ? languageStored
+            : DEFAULT_LANGUAGE
+    ), [languageStored]);
 
     const state = useMemo(() => ({
         language, languageSet, translateConcepts, translateConceptsSet,
@@ -32,23 +41,27 @@ export const useLanguage = () => {
     const {
         language, languageSet, translateConcepts, translateConceptsSet,
     } = useContext(Context);
+    const { word, spell, phrase } = useVocabulary();
 
     const translateConceptsToggle = useCallback(() => translateConceptsSet(!translateConcepts), [
         translateConcepts, translateConceptsSet]);
 
     const t = useCallback((key, subkey, isAConcept) => {
-        if (isAConcept && !translateConcepts) return key;
-        return getTranslation(language, key, subkey);
-    }, [language, translateConcepts]);
+        const said = phrase(key);
+        if (isAConcept && !translateConcepts) return said;
+        return getTranslation(language, said, subkey);
+    }, [language, translateConcepts, phrase]);
 
-    const translateOption = (option, value) => {
+    const translateName = useCallback(name => t(spell(name)), [t, spell]);
+
+    const translateOption = useCallback((option, value) => {
         if (value) return value;
-        if (!option?.type) return '';
-        return `${ucFirst(t(option.type))} ${option.number ?? ''}`.trim();
-    };
+        if (!option) return '';
+        if (!option.type) return option.name ? translateName(option.name) : '';
+        return `${ucFirst(t(word(option.type) ?? option.type))} ${option.number ?? ''}`.trim();
+    }, [t, word, translateName]);
 
     const translateTry = useCallback((input) => {
-        // Split the input string into tokens separated by whitespace
         const isNumber = s => /^-?\d+(\.\d+)?$/.test(s);
         const tokens = input.match(/\S+/g) || [];
         const result = [];
@@ -58,7 +71,6 @@ export const useLanguage = () => {
             const currentToken = tokens[index];
 
             if (isNumber(currentToken)) {
-            // If the current token is a number, append it as is
                 result.push(currentToken);
                 index += 1;
             } else {
@@ -74,9 +86,7 @@ export const useLanguage = () => {
                 while (groupSize > 0) {
                     const group = tokens.slice(index, index + groupSize).join(' ');
                     translated = t(group);
-                    // If translation is different from the group, it means it was found
                     if (translated !== group) {
-                    // Translation found, append it and move the index forward
                         result.push(translated);
                         index += groupSize;
                         break;
@@ -85,14 +95,12 @@ export const useLanguage = () => {
                 }
 
                 if (groupSize === 0) {
-                    // No translation found for any group size, append the current word as is
                     result.push(currentToken);
                     index += 1;
                 }
             }
         }
 
-        // Join the translated tokens back into a single string
         return result.join(' ');
     }, [t]);
 
@@ -102,6 +110,7 @@ export const useLanguage = () => {
         languageSet,
         translateConcepts,
         translateConceptsToggle,
+        translateName,
         translateOption,
         translateTry,
     };
@@ -109,14 +118,4 @@ export const useLanguage = () => {
 
 
 export { LANGUAGE_OPTIONS } from './translations';
-
-
-export const busTypesPlural = {
-    main: 'Mains',
-    secondary: 'Aux buses',
-    effect: 'Effect buses',
-    channel: 'Channels',
-    line: 'Lines',
-    monitor: 'Monitors',
-};
 

@@ -19,17 +19,18 @@ import {
     Y_AXIS_RIGHT_WIDTH,
 } from './constants';
 import { createRTA } from './rta';
-import { spectrumColorScale } from './spectrum';
+import { createSpectrum, spectrumColorScale } from './spectrum';
 
 
 // Internal
 const removeAnySVG = e => select(e)
-    .selectAll('svg').remove();
+    .selectAll('svg, .mmc-spectrum').remove();
 
 
 const createSVG = (e) => {
     const svg = select(e)
         .append('svg')
+        .style('position', 'relative')
         .attr('width', e.clientWidth)
         .attr('height', e.clientHeight);
     return {
@@ -151,9 +152,6 @@ const createContainer = (chart) => {
     const { svg } = chart;
 
     // This order is important for the z order
-    chart.spectrumContainer = svg.append('g')
-        .attr('transform', `translate(0, ${TOP_MARGIN})`)
-        .attr('clip-path', 'url(#eqClip)');
     chart.rtaContainer = svg.append('g')
         .attr('transform', `translate(0, ${TOP_MARGIN})`)
         .attr('clip-path', 'url(#eqClip)');
@@ -191,6 +189,7 @@ export const createChart = (e, dbRange = EQ_DB_RANGE, rtaMin = RTA_DB_MINIMUM) =
     createZeroLine(chart);
     createContainer(chart);
     createOther(chart);
+    createSpectrum(chart, e);
     createRTA(chart);
     chart.created = true;
     chart.disabled = false;

@@ -1,7 +1,8 @@
 // Requirements
 import { useCallback, useContext, useMemo } from 'react';
 import {
-    useBusLevelSetIncrementMany, useDcaLevel, useDcaLevelPost, useDcaLevelPre,
+    useBusLevelSetIncrementMany, useDcaLevel, useDcaLevelPost, useDcaLevelPostHas, useDcaLevelPre,
+    useDcaLevelPreHas,
     useDcaLevelResetAll,
 } from '@magical-mixing/mixers-react';
 import { FallbackContext } from '../context';
@@ -73,12 +74,24 @@ const DeviceLevelPre = ({ dcaId, children }) => {
 };
 
 
+const DeviceLevelPreHas = ({ dcaId, children }) => {
+    const { has } = useDcaLevelPreHas(dcaId);
+    return children({ has });
+};
+
+
 const FallbackLevelPost = ({ children }) => children({ has: false });
 
 
 const DeviceLevelPost = ({ dcaId, children }) => {
     const { has, value } = useDcaLevelPost(dcaId);
     return children({ has, value });
+};
+
+
+const DeviceLevelPostHas = ({ dcaId, children }) => {
+    const { has } = useDcaLevelPostHas(dcaId);
+    return children({ has });
 };
 
 
@@ -117,7 +130,7 @@ export const FallbackDcaLevelPre = ({ dcaId, children }) => {
 export const FallbackDcaMeterLevelPreHas = ({ dcaId, children }) => {
     const { dcaOptions } = useContext(FallbackContext);
     if (!dcaOptions.find(o => o.id === dcaId)) {
-        return <DeviceLevelPre dcaId={dcaId}>{children}</DeviceLevelPre>;
+        return <DeviceLevelPreHas dcaId={dcaId}>{children}</DeviceLevelPreHas>;
     }
     return children({ has: false });
 };
@@ -135,7 +148,7 @@ export const FallbackDcaLevelPost = ({ dcaId, children }) => {
 export const FallbackDcaMeterLevelPostHas = ({ dcaId, children }) => {
     const { dcaOptions } = useContext(FallbackContext);
     if (!dcaOptions.find(o => o.id === dcaId)) {
-        return <DeviceLevelPost dcaId={dcaId}>{children}</DeviceLevelPost>;
+        return <DeviceLevelPostHas dcaId={dcaId}>{children}</DeviceLevelPostHas>;
     }
     return children({ has: false });
 };

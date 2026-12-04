@@ -49,20 +49,17 @@ export const createResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Build the function for creating the line
     chart.resultLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]))
         .curve(lineCurve);
 
-    // Build the function for creating the line
     chart.resultArea = area()
         .x(d => xScale(d[0]))
         .y0(Math.round(zeroLineY))
         .y1(d => yScaleLeft(d[1]))
         .curve(lineCurve);
 
-    // Creating the line
     resultContainer.selectAll('#eqLineResult')
         .data([points])
         .enter()
@@ -74,7 +71,6 @@ export const createResult = (chart, parameters) => {
         .attr('stroke-width', 2)
         .attr('d', chart.resultLine);
 
-    // Creating the area
     const areaPath = resultContainer.selectAll('#eqAreaResult')
         .data([points])
         .enter()
@@ -100,12 +96,10 @@ export const updateResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Creating the line
     resultContainer.selectAll('#eqLineResult')
         .data([points])
         .attr('d', resultLine);
 
-    // Creating the area
     resultContainer.selectAll('#eqAreaResult')
         .data([points])
         .attr('d', resultArea);

@@ -47,7 +47,7 @@ const RowInner = ({ busId, onHas, on, set }) => {
                 onPointerDown={stopRowOpen}
                 onClick={stopRowOpen}
             >
-                <SourceViewBus busIdFrom={busId} />
+                <SourceViewBus busIdFrom={busId} tab="dca" />
             </Flex>
             <Flex
                 flexGrow="1"

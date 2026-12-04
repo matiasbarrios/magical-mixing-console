@@ -24,11 +24,9 @@ import { mgCapture } from './mg.js';
 
 // Internal
 const capture = async (device) => {
-    // Start capturing
     console.log('Capturing');
     device.capture({ start: true });
 
-    // Capture every feature
     await configurationCapture(device);
     await busCapture(device);
     await fxCapture(device);
@@ -39,7 +37,6 @@ const capture = async (device) => {
     await dcaCapture(device);
     await mgCapture(device);
 
-    // Stop and save the results
     device.capture({ stop: true });
     const capturedValues = device.capture();
 
@@ -55,7 +52,6 @@ const capture = async (device) => {
         }
     }
 
-    // Sort the keys alphabetically
     const toSaveFinal = Object.fromEntries(Object.entries(toSave)
         .sort(([keyA], [keyB]) => keyA.localeCompare(keyB)));
 
@@ -63,10 +59,8 @@ const capture = async (device) => {
     toSaveFinal['/-prefs/ap/key'] = '';
     toSaveFinal['/-prefs/is/key'] = '';
 
-    // Save!
     writeFileSync(filePath, JSON.stringify(toSaveFinal, null, 2));
 
-    // Dispose
     await device.dispose();
     console.log('Done!');
     process.exit(0);
@@ -82,7 +76,6 @@ const onDeviceFound = search => async (data) => {
 };
 
 
-// Main
 const main = async () => {
     mixersInitialize({
         getLANBroadcastAddress,
@@ -111,5 +104,4 @@ const main = async () => {
 };
 
 
-// Run
 main();

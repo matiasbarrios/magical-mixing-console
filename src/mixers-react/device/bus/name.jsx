@@ -12,7 +12,9 @@ export const useBusName = (busId) => {
 
     const [has, value, set] = useHasGetSet(name, busId);
 
-    return { has, value, set };
+    return {
+        has, value, set, maxLength: name.maxLength,
+    };
 };
 
 

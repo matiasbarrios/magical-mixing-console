@@ -24,13 +24,24 @@ const isGateClosed = value => (
 );
 
 
-const localInputForChannel = (bus, options) => {
-    if (!bus || !options?.length) return undefined;
-    return options.find(option => (
-        (option.type === 'preamp' || option.type === 'line')
-        && String(option.number) === String(bus.number)
-    ));
+// The connector types a bus can have of its own on the desk, and the ones that carry a
+// stream instead. `usb` is not always the computer: on some models it is the mixer's own
+// USB player.
+const LOCAL_INPUT_TYPES = ['preamp', 'line', 'auxin'];
+
+const STREAM_INPUT_TYPES = ['usb', 'card'];
+
+
+// The bus's own connector: the local Input sharing its number. None where the model has
+// no such connector, which is also what makes a stream there expected rather than a fault.
+const localInputForBus = (bus, inputs) => {
+    if (!bus || !inputs?.length) return undefined;
+    return inputs.find(input => LOCAL_INPUT_TYPES.includes(input.type)
+        && String(input.number) === String(bus.number));
 };
+
+
+const isStreamInput = input => STREAM_INPUT_TYPES.includes(input?.type);
 
 
 // Exported
@@ -38,5 +49,6 @@ export {
     isLevelAtMinimum,
     isPanHard,
     isGateClosed,
-    localInputForChannel,
+    isStreamInput,
+    localInputForBus,
 };

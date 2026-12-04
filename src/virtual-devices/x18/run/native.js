@@ -8,7 +8,6 @@ import {
 import { x18Run, x18Stop } from './index.js';
 
 
-// Main
 const main = async () => {
     const platform = {
         udpSocketOpen,
@@ -17,7 +16,7 @@ const main = async () => {
         onUDPMessageReceived,
     };
 
-    await x18Run({ platform });
+    await x18Run({ platform, ip: process.env.VIRTUAL_DESK_IP });
 
     process.on('SIGINT', async () => {
         await x18Stop();
@@ -26,5 +25,4 @@ const main = async () => {
 };
 
 
-// Run
 main();

@@ -8,18 +8,15 @@ export const createCenter = (chart) => {
         centerContainer, xScale, yScaleLeft, dbMinimum,
     } = chart;
 
-    // Create the points
     const points = [
         [dbMinimum, dbMinimum],
         [0, 0],
     ];
 
-    // Build the function for creating the line
     chart.centerLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]));
 
-    // Creating the line
     centerContainer.selectAll('#compLineCenter')
         .data([points])
         .enter()

@@ -11,8 +11,8 @@ export const useSearch = () => {
 
     const emptyArray = useMemo(() => [], []);
     const [found, setFound] = useState(emptyArray);
+    const [blocked, setBlocked] = useState(emptyArray);
 
-    // Functions
     const searchInIPPort = useCallback(async (ip, port, onFound, onNotFound) => {
         await search.inIPPort(ip, port, onFound, onNotFound);
     }, [search]);
@@ -34,11 +34,16 @@ export const useSearch = () => {
     // On load. We don't make a copy because we know it's already one
     useEffect(() => {
         search.onUpdate(setFound);
-        return () => { search.onUpdate(null); };
+        search.onBlocked(setBlocked);
+        return () => {
+            search.onUpdate(null);
+            search.onBlocked(null);
+        };
     }, [search]);
 
     return {
         found,
+        blocked,
         searchInIPPort,
         searchStart,
         searchStop,

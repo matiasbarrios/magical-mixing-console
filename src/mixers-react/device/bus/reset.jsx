@@ -3,7 +3,7 @@ import { useCallback, useContext } from 'react';
 import { DeviceContext } from '..';
 import { hasCall } from '../../helpers/feature';
 import { useChanges, defaultOption } from '../../helpers/changes';
-import { busInputResetDeep } from './input';
+import { busSourceResetDeep } from './source';
 import { busEqualizerGraphicReset, busEqualizerParametricReset, busEqualizerTrueReset } from './equalizer';
 import { busCompressorReset } from './compressor';
 import { busGateReset } from './gate';
@@ -45,15 +45,18 @@ export const busReset = (
         changeSchedule(bus, [`monitor(${busId}).mono`, false]);
         changeSchedule(bus, [`monitor(${busId}).channelLineEffectTap`, defaultOption]);
         changeSchedule(bus, [`monitor(${busId}).secondaryTap`, defaultOption]);
+        changeSchedule(bus, [`monitor(${busId}).dcaTap`, defaultOption]);
 
         changeSchedule(bus, [`monitor(${busId}).source.id`, defaultOption]);
         changeSchedule(bus, [`monitor(${busId}).source.trim`, bus.monitor.source.trim.defaultValue]);
         changeSchedule(bus, [`monitor(${busId}).dim.on`, false]);
         changeSchedule(bus, [`monitor(${busId}).dim.attenuation`, bus.monitor.dim.attenuation.maximum]);
         changeSchedule(bus, [`monitor(${busId}).dim.atPreLevel`, false]);
+        changeSchedule(bus, [`monitor(${busId}).delay.on`, false]);
+        changeSchedule(bus, [`monitor(${busId}).delay.time`, bus.monitor.delay.time.minimum]);
     });
 
-    busInputResetDeep(changeSchedule, bus, input, busId);
+    busSourceResetDeep(changeSchedule, bus, input, busId);
     busEqualizerParametricReset(changeSchedule, bus.equalizer.parametric, busId);
     busEqualizerGraphicReset(changeSchedule, bus.equalizer.graphic, busId);
     busEqualizerTrueReset(changeSchedule, bus.equalizer.true, busId);

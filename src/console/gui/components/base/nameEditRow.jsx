@@ -17,6 +17,7 @@ export const NameEditRow = ({
     onEnter,
     onChange,
     error,
+    maxLength,
     width = '100%',
     maxWidth = '16rem',
 }) => {
@@ -40,6 +41,7 @@ export const NameEditRow = ({
                         onChange={onChange}
                         width={width}
                         maxWidth={maxWidth}
+                        maxLength={maxLength}
                     />
                     {!!error && <Text size={textSize} color="red">{ error }</Text>}
                 </Flex>

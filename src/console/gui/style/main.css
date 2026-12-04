@@ -4,6 +4,7 @@
 @import "./controls.css";
 @import "./scroll.css";
 @import "./help.css";
+@import "./loading.css";
 
 :root {
     --mmc-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));

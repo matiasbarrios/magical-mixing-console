@@ -32,9 +32,12 @@ export const inputsReset = (changeSchedule, input) => {
 export const inputBusAssignmentsReset = (changeSchedule, bus, inputId) => {
     hasCall(bus, [], () => {
         bus.options.forEach(({ id: busId }) => {
-            hasGetOnlyOnce(bus.input.id, [busId], (inputIdAssigned) => {
-                if (inputIdAssigned !== inputId) return;
-                changeSchedule(bus.input, [`id(${busId})`, defaultOption]);
+            // Only a bus that picks this Input itself is assigned to it. Through a Patchbay
+            // a bus picks a PatchInOut, and what sits there is the Patchbay's to change.
+            hasGetOnlyOnce(bus.source.id, [busId], (sourceId) => {
+                const option = bus.source.id.options(busId).find(o => o.id === sourceId);
+                if (option?.type !== 'input' || option.inputId !== inputId) return;
+                changeSchedule(bus.source, [`id(${busId})`, defaultOption]);
             });
         });
     });
@@ -44,8 +47,8 @@ export const inputBusAssignmentsReset = (changeSchedule, bus, inputId) => {
 export const inputsBusAssignmentsReset = (changeSchedule, bus) => {
     hasCall(bus, [], () => {
         bus.options.forEach(({ id: busId }) => {
-            hasCall(bus.input.id, [busId], () => {
-                changeSchedule(bus.input, [`id(${busId})`, defaultOption]);
+            hasCall(bus.source.id, [busId], () => {
+                changeSchedule(bus.source, [`id(${busId})`, defaultOption]);
             });
         });
     });

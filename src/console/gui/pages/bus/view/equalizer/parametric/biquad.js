@@ -2,7 +2,18 @@
 
 
 // Constants
+// Shelves and cuts on these desks do not take the band's Q: they are fixed at the
+// Butterworth value, and the Q the desk reports for those bands means nothing
 const Q_MAX = 0.7071;
+
+// The Butterworth Qs of the second-order sections that make up a steeper cut: a third
+// order is a first-order section and one at 1, a fourth order is two sections at these
+// two. Each one is flat to the cut and 3 dB down at the frequency, like the 12 dB one.
+const Q_BUTTERWORTH_3 = 1;
+
+const Q_BUTTERWORTH_4_A = 0.5412;
+
+const Q_BUTTERWORTH_4_B = 1.3066;
 
 
 // Internal
@@ -24,7 +35,7 @@ const lowShelf = (e) => {
 };
 
 
-const lowShelfXAir = e => lowShelf({ ...e, q: Q_MAX });
+const lowShelfFixedQ = e => lowShelf({ ...e, q: Q_MAX });
 
 
 const highShelf = (e) => {
@@ -45,7 +56,7 @@ const highShelf = (e) => {
 };
 
 
-const highShelfXAir = e => highShelf({ ...e, q: Q_MAX });
+const highShelfFixedQ = e => highShelf({ ...e, q: Q_MAX });
 
 
 const parametric = (e) => {
@@ -123,7 +134,7 @@ const lowPass4 = (e) => {
 };
 
 
-const lowPassXAir = e => lowPass2({ ...e, q: Q_MAX });
+const lowPassFixedQ = e => lowPass2({ ...e, q: Q_MAX });
 
 
 const highPass1 = (e) => {
@@ -165,7 +176,16 @@ const highPass4 = (e) => {
 };
 
 
-const highPassXAir = e => highPass2({ ...e, q: Q_MAX });
+const highPassFixedQ = e => highPass2({ ...e, q: Q_MAX });
+
+
+const highPass2Butterworth3 = e => highPass2({ ...e, q: Q_BUTTERWORTH_3 });
+
+
+const highPass2Butterworth4A = e => highPass2({ ...e, q: Q_BUTTERWORTH_4_A });
+
+
+const highPass2Butterworth4B = e => highPass2({ ...e, q: Q_BUTTERWORTH_4_B });
 
 
 const buildModule = (e) => {
@@ -220,9 +240,9 @@ const build = (...args) => {
 
 const standardBiquadFilters = {
     lowShelf: build(lowShelf),
-    lowShelfXAir: build(lowShelfXAir),
+    lowShelfFixedQ: build(lowShelfFixedQ),
     highShelf: build(highShelf),
-    highShelfXAir: build(highShelfXAir),
+    highShelfFixedQ: build(highShelfFixedQ),
     parametric: build(parametric),
     parametricVintage: build(parametricVintage),
     notch: build(notch),
@@ -230,12 +250,15 @@ const standardBiquadFilters = {
     lowPass2: build(lowPass2),
     lowPass3: build(lowPass1, lowPass2),
     lowPass4: build(lowPass4),
-    lowPassXAir: build(lowPassXAir),
+    lowPassFixedQ: build(lowPassFixedQ),
     highPass1: build(highPass1),
     highPass2: build(highPass2),
     highPass3: build(highPass1, highPass2),
     highPass4: build(highPass4),
-    highPassXAir: build(highPassXAir),
+    highPassFixedQ: build(highPassFixedQ),
+    // A low cut of 18 or 24 dB per octave that takes no Q from its band
+    highPass3FixedQ: build(highPass1, highPass2Butterworth3),
+    highPass4FixedQ: build(highPass2Butterworth4A, highPass2Butterworth4B),
 };
 
 
@@ -247,8 +270,9 @@ export const biquadFilterGet = (e) => {
 
 
 export const noQNeeded = type => [
-    'lowPass1', 'lowPass2', 'lowPass3', 'lowPass4', 'lowPassXAir',
-    'highPass1', 'highPass2', 'highPass3', 'highPass4', 'highPassXAir',
+    'lowPass1', 'lowPass2', 'lowPass3', 'lowPass4', 'lowPassFixedQ',
+    'highPass1', 'highPass2', 'highPass3', 'highPass4', 'highPassFixedQ',
+    'highPass3FixedQ', 'highPass4FixedQ',
 ].includes(type);
 
 

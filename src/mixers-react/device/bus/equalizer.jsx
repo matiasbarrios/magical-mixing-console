@@ -147,14 +147,12 @@ export const busEqualizerParametricReset = (changeSchedule, parametric, busId) =
         const parameters = parametric.options(busId);
         parameters.forEach(({ id: parameterId }, index) => {
             hasCall(parametric.frequency, [busId, parameterId], () => {
-                // Calculate the frequency to set
                 const minimum = parametric.frequency.minimum(busId, parameterId);
                 const maximum = parametric.frequency.maximum(busId, parameterId);
                 const decimalToFrequency = scaleLog().domain([minimum, maximum])
                     .range([0, 0.9999]).invert;
                 const f = decimalToFrequency(((index + 1) / (parameters.length + 1)) * 0.9999);
 
-                // Set the changes
                 if (parametric.isLowCut(busId, parameterId)) {
                     changeSchedule(parametric, [`on(${busId}, ${parameterId})`, false]);
                     changeSchedule(parametric, [`frequency(${busId}, ${parameterId})`, f]);

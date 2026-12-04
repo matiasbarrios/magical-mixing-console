@@ -1,6 +1,6 @@
 // Requirements
 import {
-    cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState,
+    cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import { Slider } from 'radix-ui';
 import { Text } from '@radix-ui/themes';
@@ -8,6 +8,7 @@ import { useDevice } from '@magical-mixing/mixers-react';
 import { noDecimals, oneDecimal, twoDecimals } from '../../helpers/format';
 import { isMobile } from '../../platform';
 import { usePrefersReducedMotion } from '../../helpers/prefersReducedMotion';
+import { useOnScreen } from '../../helpers/onScreen';
 import { isKeyboardStepKey, useKeyboardHoldAcceleration } from '../../helpers/keyboardAcceleration';
 import { mmcFocusVisibleShadow, useKeyboardFocus } from '../../helpers/useKeyboardFocus';
 import { useLanguage } from '../language';
@@ -88,13 +89,7 @@ const meterGradientLeftStyle = {
     position: 'absolute',
     top: 0,
     right: 0,
-    clipPath: 'inset(0 0 0 0)',
-};
-
-const meterValueLeftStyle = {
-    position: 'absolute',
-    top: 0,
-    right: 0,
+    overflow: 'hidden',
 };
 
 const peakValueLeftStyle = {
@@ -105,11 +100,7 @@ const peakValueLeftStyle = {
 
 const meterGradientRightStyle = {
     position: 'absolute',
-    clipPath: 'inset(0 0 0 0)',
-};
-
-const meterValueRightStyle = {
-    position: 'absolute',
+    overflow: 'hidden',
 };
 
 const peakValueRightStyle = {
@@ -141,6 +132,85 @@ const meterValueRowStyle = {
 
 
 // Internal
+const windowAnimations = new WeakMap();
+
+const windowAnimation = { duration: 150, easing: 'ease-out', fill: 'forwards' };
+
+const fillInside = {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+};
+
+
+// The bar is shown through a window that clips it. The window slides one way and the bar
+// inside slides back by the same amount, so the bar stays put and only the window's edge
+// moves. Both are transforms on the GPU, and nothing has to match the colour behind.
+const windowStyle = {
+    ...fillInside,
+    overflow: 'hidden',
+    willChange: 'transform',
+};
+
+const barStyleBase = {
+    ...fillInside,
+    willChange: 'transform',
+};
+
+
+// How far the window slides, in percent of its own size, to show the bar at this value
+const windowOffset = (value, isVertical, paintOpposite) => {
+    if (paintOpposite) return isVertical ? -value : value;
+    return isVertical ? 100 - value : value - 100;
+};
+
+
+const translate = (offset, isVertical) => ({
+    transform: isVertical ? `translateY(${offset}%)` : `translateX(${offset}%)`,
+});
+
+
+// Web Animations rather than CSS transitions: a transition restarted on every value fires
+// transitionrun, start, cancel and end through the DOM, over a thousand events a second.
+const windowAnimate = (
+    windowElement, barElement, value, isVertical, paintOpposite, animated
+) => {
+    const offset = windowOffset(value, isVertical, paintOpposite);
+    const last = windowAnimations.get(windowElement);
+    const sameShape = last && last.isVertical === isVertical && last.bar === barElement;
+    if (sameShape && last.to === offset) return;
+
+    let from = offset;
+    if (sameShape) {
+        const progress = last.animations?.[0].effect?.getComputedTiming().progress;
+        from = (progress === null || progress === undefined)
+            ? last.to : last.from + (last.to - last.from) * progress;
+    }
+    last?.animations?.forEach(a => a.cancel());
+
+    if (!animated || !sameShape || !windowElement.animate) {
+        Object.assign(windowElement.style, translate(offset, isVertical));
+        Object.assign(barElement.style, translate(-offset, isVertical));
+        windowAnimations.set(windowElement, {
+            from: offset, to: offset, animations: null, isVertical, bar: barElement,
+        });
+        return;
+    }
+
+    const animations = [
+        windowElement.animate([translate(from, isVertical), translate(offset, isVertical)],
+            windowAnimation),
+        barElement.animate([translate(-from, isVertical), translate(-offset, isVertical)],
+            windowAnimation),
+    ];
+    windowAnimations.set(windowElement, {
+        from, to: offset, animations, isVertical, bar: barElement,
+    });
+};
+
+
 const linearGradient = direction => `linear-gradient(to ${direction}, var(--green-9) 0%, var(--green-9) 50%, var(--yellow-9) 80%, var(--red-9) 95%)`;
 
 
@@ -165,11 +235,16 @@ export const Meter = ({
             meterHeightInsetPx: scaledPxNum(16, meterSliderTrackSizePx),
             meterLeftMono: (meterSliderSizePx + monoMeterWidthPx) / 2,
             meterLeftStereo: (meterSliderSizePx - stereoMeterGapPx) / 2 + stereoMeterWidthPx / 2,
-            meterValuesTextLeftMonoPx: scaledPxNum(1, meterSliderTrackSizePx),
+            // Rotated, the text's line box becomes its width, so this centres it on the meter
+            meterValuesTextLeftMonoPx: (scaledPxNum(9, meterSliderTrackSizePx) - monoMeterWidthPx) / 2,
+            // The right meter sits this far past the left one, so one line per meter at this
+            // height puts each number on its meter
+            meterValuesTextLineStereoPx: scaledPxNum(6, meterSliderTrackSizePx),
+            meterValuesTextLeftStereoPx: (1.5 * scaledPxNum(6, meterSliderTrackSizePx))
+                - (stereoMeterWidthPx / 2),
         };
     }, [meterSliderTrackSizePx, meterSliderSizePx]);
 
-    const meterTransition = prefersReducedMotion ? undefined : '0.15s ease-out';
     const isStereo = useMemo(() => Array.isArray(value) && value.length === 2, [value]);
 
     const percentageGet = useCallback((v) => {
@@ -193,11 +268,31 @@ export const Meter = ({
     const rightValue = useMemo(() => percentageGet(Array.isArray(value)
         ? value[1] : value), [percentageGet, value]);
 
-    // Peaks
     const [leftPeakShown, setLeftPeakShown] = useState(false);
     const hideLeftPeak = useCallback(() => { setLeftPeakShown(false); }, []);
     const [rightPeakShown, setRightPeakShown] = useState(false);
     const hideRightPeak = useCallback(() => { setRightPeakShown(false); }, []);
+
+    const leftWindowRef = useRef(null);
+    const leftBarRef = useRef(null);
+    const rightWindowRef = useRef(null);
+    const rightBarRef = useRef(null);
+
+    useLayoutEffect(() => {
+        const animated = !prefersReducedMotion;
+        const opposite = !!paintOpposite;
+        if (leftWindowRef.current && leftBarRef.current) {
+            windowAnimate(
+                leftWindowRef.current, leftBarRef.current, leftValue, isVertical, opposite, animated
+            );
+        }
+        if (rightWindowRef.current && rightBarRef.current) {
+            windowAnimate(
+                rightWindowRef.current, rightBarRef.current, rightValue, isVertical, opposite,
+                animated
+            );
+        }
+    });
 
     const leftPeakTimeout = useRef(null);
     const rightPeakTimeout = useRef(null);
@@ -221,7 +316,6 @@ export const Meter = ({
         }
     }, [leftValue, rightValue, isStereo]);
 
-    // Styling
     const meterRootStyleFinal = useMemo(() => ({
         ...meterRootStyle,
         ...(flush ? {
@@ -259,35 +353,15 @@ export const Meter = ({
             ? { height: scaledPx(6, meterSliderTrackSizePx) }
             : { height: scaledPx(10, meterSliderTrackSizePx) })),
         ...(flush && !isVertical && { height: '100%' }),
-        ...(!paintOpposite && { backgroundImage: linearGradient(isVertical ? 'top' : 'right') }),
         ...(paintOpposite && (hasColor ? trackBackgroundColor : trackBackgroundGray)),
-        ...(!paintOpposite && { borderRadius: flush && !isVertical ? flushRadius : '5px' }),
-    }), [isVertical, isStereo, paintOpposite, hasColor, flush, meterSliderTrackSizePx]);
+    }), [isVertical, isStereo, flush, paintOpposite, hasColor, meterSliderTrackSizePx]);
 
-    const meterValueLeftStyleFinal = useMemo(() => ({
-        ...meterValueLeftStyle,
-        ...(isVertical && (isStereo
-            ? { width: scaledPx(5, meterSliderTrackSizePx) }
-            : { width: scaledPx(10, meterSliderTrackSizePx) })),
-        ...(!isVertical && { width: `${100 - leftValue}%` }),
-        ...(isVertical && { height: `${100 - leftValue}%` }),
-        ...(!isVertical && (isStereo
-            ? { height: scaledPx(6, meterSliderTrackSizePx) }
-            : { height: scaledPx(10, meterSliderTrackSizePx) })),
-        ...(flush && !isVertical && { height: '100%' }),
-        ...(!isVertical && meterTransition && { transition: `width ${meterTransition}` }),
-        ...(isVertical && meterTransition && { transition: `height ${meterTransition}` }),
-        ...(!paintOpposite && (hasColor ? trackBackgroundColor : trackBackgroundGray)),
+    const meterBarLeftStyleFinal = useMemo(() => ({
+        ...barStyleBase,
+        ...(!paintOpposite && { backgroundImage: linearGradient(isVertical ? 'top' : 'right') }),
         ...(paintOpposite && trackBackgroundRed),
-        ...(paintOpposite && { borderTopRightRadius: '5px', borderBottomRightRadius: '5px' }),
-        ...(paintOpposite && leftValue === 0 && {
-            borderTopLeftRadius: '5px', borderBottomLeftRadius: '5px',
-        }),
-        ...(flush && !isVertical && leftValue === 0 && { borderRadius: flushRadius }),
-    }), [
-        isVertical, isStereo, leftValue, hasColor, paintOpposite, flush,
-        meterTransition, meterSliderTrackSizePx,
-    ]);
+        borderRadius: (flush && !isVertical && !paintOpposite) ? flushRadius : '5px',
+    }), [isVertical, paintOpposite, flush]);
 
     const peakValueLeftStyleFinal = useMemo(() => ({
         ...peakValueLeftStyle,
@@ -299,11 +373,9 @@ export const Meter = ({
         ...(!isVertical && (isStereo
             ? { height: scaledPx(6, meterSliderTrackSizePx) }
             : { height: scaledPx(10, meterSliderTrackSizePx) })),
-        ...(!isVertical && meterTransition && { transition: `width ${meterTransition}` }),
-        ...(isVertical && meterTransition && { transition: `height ${meterTransition}` }),
         ...trackBackgroundRed,
         ...({ borderRadius: '5px' }),
-    }), [isVertical, isStereo, meterTransition, meterSliderTrackSizePx]);
+    }), [isVertical, isStereo, meterSliderTrackSizePx]);
 
     const meterGradientRightStyleFinal = useMemo(() => ({
         ...meterGradientRightStyle,
@@ -311,23 +383,15 @@ export const Meter = ({
         ...(isVertical ? { right: scaledPx(-6, meterSliderTrackSizePx) } : { right: '0' }),
         ...(isVertical ? { width: scaledPx(5, meterSliderTrackSizePx) } : { width: '100%' }),
         ...(isVertical ? { height: '100%' } : { height: scaledPx(6, meterSliderTrackSizePx) }),
-        ...(!paintOpposite && { backgroundImage: linearGradient(isVertical ? 'top' : 'right') }),
         ...(paintOpposite && (hasColor ? trackBackgroundColor : trackBackgroundGray)),
-        ...(!paintOpposite && { borderRadius: '5px' }),
     }), [isVertical, paintOpposite, hasColor, meterSliderTrackSizePx]);
 
-    const meterValueRightStyleFinal = useMemo(() => ({
-        ...meterValueRightStyle,
-        ...(isVertical ? { top: '0' } : { top: scaledPx(8, meterSliderTrackSizePx) }),
-        ...(isVertical ? { right: scaledPx(-6, meterSliderTrackSizePx) } : { right: '0' }),
-        ...(isVertical ? { width: scaledPx(5, meterSliderTrackSizePx) } : { width: `${100 - rightValue}%` }),
-        ...(isVertical ? { height: `${100 - rightValue}%` } : { height: scaledPx(6, meterSliderTrackSizePx) }),
-        ...(!isVertical && meterTransition && { transition: `width ${meterTransition}` }),
-        ...(isVertical && meterTransition && { transition: `height ${meterTransition}` }),
-        ...(!paintOpposite && (hasColor ? trackBackgroundColor : trackBackgroundGray)),
+    const meterBarRightStyleFinal = useMemo(() => ({
+        ...barStyleBase,
+        ...(!paintOpposite && { backgroundImage: linearGradient(isVertical ? 'top' : 'right') }),
         ...(paintOpposite && trackBackgroundRed),
-        ...(paintOpposite && { borderTopRightRadius: '5px', borderBottomRightRadius: '5px' }),
-    }), [isVertical, rightValue, hasColor, paintOpposite, meterTransition, meterSliderTrackSizePx]);
+        borderRadius: '5px',
+    }), [isVertical, paintOpposite]);
 
     const peakValueRightStyleFinal = useMemo(() => ({
         ...peakValueRightStyle,
@@ -337,11 +401,9 @@ export const Meter = ({
             : { width: scaledPx(3, meterSliderTrackSizePx) }),
         ...(isVertical ? { height: scaledPx(3, meterSliderTrackSizePx) }
             : { height: scaledPx(6, meterSliderTrackSizePx) }),
-        ...(!isVertical && meterTransition && { transition: `width ${meterTransition}` }),
-        ...(isVertical && meterTransition && { transition: `height ${meterTransition}` }),
         ...trackBackgroundRed,
         ...({ borderRadius: '5px' }),
-    }), [isVertical, meterTransition, meterSliderTrackSizePx]);
+    }), [isVertical, meterSliderTrackSizePx]);
 
     const horizontalMeterValueFontSize = useMemo(() => (
         isStereo
@@ -373,7 +435,7 @@ export const Meter = ({
     const meterValuesTextStyleFinal = useMemo(() => ({
         ...meterValuesTextStyle,
         ...(isVertical && { bottom: '2px' }),
-        ...(isVertical && isStereo && { left: scaledPx(7, meterSliderTrackSizePx) }),
+        ...(isVertical && isStereo && { left: `${verticalLayout.meterValuesTextLeftStereoPx}px` }),
         ...(isVertical && !isStereo && { left: `${verticalLayout.meterValuesTextLeftMonoPx}px` }),
         ...(isVertical && { transformOrigin: 'bottom left', transform: 'rotate(270deg)' }),
         ...(isVertical && { minWidth: scaledPx(20, meterSliderTrackSizePx) }),
@@ -382,7 +444,7 @@ export const Meter = ({
             ? { fontSize: scaledPx(textSize === '1' ? 3 : 4, meterSliderTrackSizePx) }
             : { fontSize: scaledPx(8, meterSliderTrackSizePx) })),
         ...(isVertical && (isStereo
-            ? { lineHeight: scaledPx(5, meterSliderTrackSizePx) }
+            ? { lineHeight: `${verticalLayout.meterValuesTextLineStereoPx}px` }
             : { lineHeight: scaledPx(9, meterSliderTrackSizePx) })),
     }), [isStereo, isVertical, meterSliderTrackSizePx, textSize, verticalLayout]);
 
@@ -439,8 +501,11 @@ export const Meter = ({
                     )}
                     {showLeftValue && (
                         <>
-                            <div style={meterGradientLeftStyleFinal} />
-                            <div style={meterValueLeftStyleFinal} />
+                            <div style={meterGradientLeftStyleFinal}>
+                                <div ref={leftWindowRef} style={windowStyle}>
+                                    <div ref={leftBarRef} style={meterBarLeftStyleFinal} />
+                                </div>
+                            </div>
                             {leftPeakShown && (
                                 <div
                                     role="button"
@@ -453,8 +518,11 @@ export const Meter = ({
                     )}
                     {isStereo && showRightValue && (
                         <>
-                            <div style={meterGradientRightStyleFinal} />
-                            <div style={meterValueRightStyleFinal} />
+                            <div style={meterGradientRightStyleFinal}>
+                                <div ref={rightWindowRef} style={windowStyle}>
+                                    <div ref={rightBarRef} style={meterBarRightStyleFinal} />
+                                </div>
+                            </div>
                             {rightPeakShown && (
                                 <div
                                     role="button"
@@ -500,6 +568,10 @@ export const MeterSlider = ({
     const { disabled: deviceDisabled } = useDevice();
     const prefersReducedMotion = usePrefersReducedMotion();
     const { meterSliderSizePx, meterSliderTrackSizePx } = useUiSize();
+
+    // Off screen the meter is not mounted, so its subscription stops
+    const trackBodyRef = useRef(null);
+    const trackBodyOnScreen = useOnScreen(trackBodyRef);
 
     const {
         getMultiplier: getKeyboardMultiplier,
@@ -857,7 +929,8 @@ export const MeterSlider = ({
         height: `${meterSliderSizePx}px`,
         borderRadius: `${meterSliderSizePx / 2}px`,
         backgroundColor: color ? 'var(--accent-a11)' : 'var(--gray-a8)',
-        ...(passThroughTrackTouches && { pointerEvents: 'auto' }),
+        // none beats the root's pan-x / pan-y once the finger is on the cap.
+        ...(passThroughTrackTouches && { pointerEvents: 'auto', touchAction: 'none' }),
         ...(thumbKeyboardFocus && {
             boxShadow: mmcFocusVisibleShadow,
         }),
@@ -890,8 +963,8 @@ export const MeterSlider = ({
                         { trackStartContent }
                     </div>
                 )}
-                <div style={trackBodyStyle}>
-                    {meter}
+                <div ref={trackBodyRef} style={trackBodyStyle}>
+                    {trackBodyOnScreen && meter}
                     {!!meterNotAvailable && (
                         <div style={meterNotAvailableStyle}>{ t('No meter')}</div>
                     )}

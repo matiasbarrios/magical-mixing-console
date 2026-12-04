@@ -9,9 +9,9 @@ import { useUiSize } from '../../../../../components/theme';
 import { FallbackBusIcon, useFallbackBusColor, useFallbackBusIcon } from '../../../../../components/fallback';
 import {
     BusIconName, BusStereoIconName,
-    formatBusIdentifierShort, formatBusStereoIdentifierShort,
     useBusEditDisplayName,
 } from '../../name';
+import { useVocabulary } from '../../../../../components/language/vocabulary';
 import { BUS_IDENTIFIER_ROAM_ID, focusRoamAttrs } from '../../../../../helpers/hotkeys/focusRoam';
 
 
@@ -20,6 +20,8 @@ const TRUNCATE_TEXT_STYLE = {
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     minWidth: 0,
+    // Stacked under the icon, the text is as wide as its content unless capped.
+    maxWidth: '100%',
 };
 
 
@@ -64,6 +66,7 @@ const useDestinationBusNavigate = (busIdTo) => {
 
 const useDestinationBusIdentifierLabel = (busIdTo) => {
     const { get } = useBusOptions();
+    const { identifierShort, stereoIdentifierShort } = useVocabulary();
     const option = useMemo(() => get(busIdTo), [get, busIdTo]);
     const {
         has: stereoLinkHas, value: stereoLinkValue, pair: stereoLinkPair,
@@ -77,10 +80,10 @@ const useDestinationBusIdentifierLabel = (busIdTo) => {
     return useMemo(() => {
         if (!option) return null;
         if (stereoLinked && pairOption) {
-            return formatBusStereoIdentifierShort(option.type, option.number, pairOption.number);
+            return stereoIdentifierShort(option.type, option.number, pairOption.number);
         }
-        return formatBusIdentifierShort(option.type, option.number);
-    }, [option, stereoLinked, pairOption]);
+        return identifierShort(option.type, option.number);
+    }, [option, stereoLinked, pairOption, identifierShort, stereoIdentifierShort]);
 };
 
 
@@ -112,10 +115,16 @@ const DestinationBusNameLink = ({
     ) : content);
 
     const nameContent = useMemo(() => (
-        <Flex align="center" gap="1" minWidth="0" style={truncate ? { maxWidth: '100%' } : undefined}>
+        <Flex
+            direction={truncate ? 'column' : 'row'}
+            align="center"
+            gap="1"
+            minWidth="0"
+            style={truncate ? { maxWidth: '100%' } : undefined}
+        >
             {showIcon && (
                 <Flex flexShrink="0" style={{ lineHeight: 0 }}>
-                    <FallbackBusIcon busId={busIdTo} color={color} />
+                    <FallbackBusIcon width="16" height="16" busId={busIdTo} color={color} />
                 </Flex>
             )}
             <Text size={textSize} color={color} style={truncate ? TRUNCATE_TEXT_STYLE : undefined}>
@@ -204,6 +213,7 @@ const DestinationBusUnsetNameArea = ({
         return wrapIfTruncate((
             <Flex align="center" justify="center" minWidth="0" maxWidth="100%" width="100%">
                 <Flex
+                    direction={truncate ? 'column' : 'row'}
                     align="center"
                     gap="1"
                     minWidth="0"
@@ -211,7 +221,7 @@ const DestinationBusUnsetNameArea = ({
                 >
                     {showIcon && (
                         <Flex flexShrink="0" style={{ lineHeight: 0 }}>
-                            <FallbackBusIcon busId={busIdTo} color={color} />
+                            <FallbackBusIcon width="16" height="16" busId={busIdTo} color={color} />
                         </Flex>
                     )}
                     <Text

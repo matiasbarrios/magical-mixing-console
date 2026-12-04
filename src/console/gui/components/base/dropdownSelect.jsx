@@ -44,7 +44,8 @@ const useDropdownSelect = () => {
 
     const onValueChange = useCallback(v => () => {
         if (disabled) return;
-        set(numeric ? parseInt(v, 10) : v);
+        // An option with no value, such as Unassigned, has id null, and parsing that gives NaN
+        set(numeric && v !== null ? parseInt(v, 10) : v);
     }, [set, disabled, numeric]);
 
     return { toggleOpened, onValueChange, setOpened };

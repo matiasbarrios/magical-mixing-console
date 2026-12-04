@@ -46,7 +46,7 @@ export default ({ busId, linkDestination }) => {
 
     const busIdsTo = useMemo(() => sortedBuses
         .filter(s => busesTo.some(b => b.id === s.id))
-        .filter(s => s.id !== soloOne.id)
+        .filter(s => s.id !== soloOne?.id)
         .map(s => s.id), [sortedBuses, busesTo, soloOne]);
 
     if (!busIdsTo.length) return null;

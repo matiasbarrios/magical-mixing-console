@@ -6,8 +6,13 @@
   "main": "./index.js",
   "scripts": {
     "x18-capture": "node ./x18/capture/index.js 192.168.1.21 10024",
+    "x32-probe": "node ./x32/capture/index.js",
+    "x32-dump": "node ./x32/capture/index.js --dump",
+    "x32-capture": "node ./x32/capture/index.js --all",
+    "x32-verify": "node ./x32/capture/verify.js",
     "x18": "npx nodemon ./x18/run/native.js",
-    "xr12": "npx nodemon ./xr12/run/native.js"
+    "xr12": "npx nodemon ./xr12/run/native.js",
+    "x32": "npx nodemon ./x32/run/native.js"
   },
   "keywords": [
     "virtual",

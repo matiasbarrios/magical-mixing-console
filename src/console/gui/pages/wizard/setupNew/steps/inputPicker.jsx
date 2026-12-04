@@ -4,7 +4,7 @@ import {
     Box, Button, DropdownMenu, Flex, IconButton, Text,
 } from '@radix-ui/themes';
 import { CheckIcon, Link2Icon } from '@radix-ui/react-icons';
-import { useBusInputId, useBusStereoLink, useDevice } from '@magical-mixing/mixers-react';
+import { useBusSourceId, useBusStereoLink, useDevice } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../../components/language';
 import {
     Label, LabelControlTable, LABEL_WIDTH,
@@ -12,6 +12,7 @@ import {
 import { ICON_STYLE, ICON_SPACER } from '../../../../helpers/values';
 import { DropdownMenuTrigger } from '../../../../components/base/dropdownMenuTrigger';
 import { useUiSize } from '../../../../components/theme';
+import { SourceOptionName, useSourceOptionName } from '../../../bus/view/sourceName';
 import { DropdownMenuContent } from './../../../../components/base/dropdownMenuContent';
 
 
@@ -80,9 +81,9 @@ const StereoLinkRow = ({ busId, stereoLink, onStereoLinkChange }) => {
 export default ({
     busId, inputId, onInputChange, stereoLink, onStereoLinkChange,
 }) => {
-    const { t, translateOption } = useLanguage();
+    const { t } = useLanguage();
     const { textSize, menuContentSize } = useUiSize();
-    const { has, options } = useBusInputId(busId);
+    const { has, options } = useBusSourceId(busId);
     const { has: stereoLinkHas } = useBusStereoLink(busId);
 
     const [opened, setOpened] = useState(false);
@@ -91,10 +92,8 @@ export default ({
     const selected = useMemo(() => options.find(o => o.id === inputId),
         [inputId, options]);
 
-    const displayValue = useMemo(() => {
-        if (selected) return translateOption(selected);
-        return t('Input');
-    }, [selected, t, translateOption]);
+    const { name: selectedName } = useSourceOptionName(selected);
+    const displayValue = selected ? selectedName : t('Source');
 
     const onSelect = useCallback(id => () => {
         onInputChange(id);
@@ -108,7 +107,7 @@ export default ({
                 <LabelControlTable.Row>
                     <LabelControlTable.Cell width={LABEL_WIDTH}>
                         <Label>
-                            { t('Input') }
+                            { t('Source') }
                         </Label>
                     </LabelControlTable.Cell>
                     <LabelControlTable.Cell>
@@ -129,7 +128,7 @@ export default ({
                                     <DropdownMenu.Label>
                                         <Flex align="center" gapX="1">
                                             <Box {...ICON_SPACER} />
-                                            <Text size={textSize}>{ t('Input') }</Text>
+                                            <Text size={textSize}>{ t('Source') }</Text>
                                         </Flex>
                                     </DropdownMenu.Label>
                                     {options.map((o) => {
@@ -142,7 +141,7 @@ export default ({
                                                 <Flex align="center" gapX="1" flexGrow="1">
                                                     {isSelected && <CheckIcon style={ICON_STYLE} />}
                                                     {!isSelected && <Box {...ICON_SPACER} />}
-                                                    <Text size={textSize}>{ translateOption(o) }</Text>
+                                                    <Text size={textSize}><SourceOptionName option={o} /></Text>
                                                 </Flex>
                                             </DropdownMenu.Item>
                                         );

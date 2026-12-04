@@ -8,7 +8,7 @@ import { useHasGetSet } from '../../helpers/hasGetSet';
 export const useSceneName = (sceneId) => {
     const { features: { scene: { name } } } = useContext(DeviceContext);
 
-    const [has, value] = useHasGetSet(name, sceneId);
+    const [has, value, set] = useHasGetSet(name, sceneId);
 
-    return { has, value };
+    return { has, value, set };
 };

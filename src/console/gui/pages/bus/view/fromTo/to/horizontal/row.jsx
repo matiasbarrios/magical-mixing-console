@@ -9,14 +9,14 @@ import { useScreen } from '../../../../../../components/base/screen';
 import { useBusIconNameVisible, useBusStereoIconNameVisible } from '../../../name';
 import { TapDropdown } from '../../tap';
 import Pan from '../../pan';
-import Level from '../../level';
+import Level, { useBusToMeterOnly } from '../../level';
 import DisableOnOrLevelAbove from '../../disableOnOrLevelAbove';
 import { DestinationIcon, DestinationViewBus } from '../openTo';
 
 
 // Internal
 const ToControls = ({
-    busIdFrom, busIdTo, stereoLinked, stereoLinkPair, extended, levelHas,
+    busIdFrom, busIdTo, stereoLinked, stereoLinkPair, showLevel,
     levelTrackStart,
 }) => (
     <Flex
@@ -25,22 +25,18 @@ const ToControls = ({
         width="100%"
         wrap="nowrap"
     >
-        {extended && (
-            <>
-                {levelHas && (
-                    <Flex flexGrow="1" minWidth="0" width="100%">
-                        <Level
-                            busIdFrom={busIdFrom}
-                            busIdTo={busIdTo}
-                            busIdStereoLinked={
-                                stereoLinked ? stereoLinkPair : undefined
-                            }
-                            minWidth="0"
-                            trackStart={levelTrackStart}
-                        />
-                    </Flex>
-                )}
-            </>
+        {showLevel && (
+            <Flex flexGrow="1" minWidth="0" width="100%">
+                <Level
+                    busIdFrom={busIdFrom}
+                    busIdTo={busIdTo}
+                    busIdStereoLinked={
+                        stereoLinked ? stereoLinkPair : undefined
+                    }
+                    minWidth="0"
+                    trackStart={levelTrackStart}
+                />
+            </Flex>
         )}
     </Flex>
 );
@@ -55,6 +51,7 @@ export default ({ busIdFrom, busIdTo, linkDestination }) => {
     const { has: onHas, value: on } = useBusToOn(busIdFrom, busIdTo);
     const { has: panHas } = useBusToPan(busIdFrom, busIdTo);
     const { has: levelHas } = useBusToLevel(busIdFrom, busIdTo);
+    const meterOnly = useBusToMeterOnly(busIdFrom, busIdTo);
 
     const {
         has: stereoLinkHas, value: stereoLinkValue, pair: stereoLinkPair,
@@ -70,7 +67,9 @@ export default ({ busIdFrom, busIdTo, linkDestination }) => {
         e.stopPropagation();
     }, []);
 
-    const showControls = tapHas || extended;
+    const showMeter = useMemo(() => meterOnly && (!onHas || on), [meterOnly, onHas, on]);
+
+    const showControls = tapHas || extended || showMeter;
 
     const levelInTrack = useMemo(() => levelHas && extended,
         [levelHas, extended]);
@@ -133,8 +132,7 @@ export default ({ busIdFrom, busIdTo, linkDestination }) => {
                         busIdTo={busIdTo}
                         stereoLinked={stereoLinked}
                         stereoLinkPair={stereoLinkPair}
-                        extended={extended}
-                        levelHas={levelHas}
+                        showLevel={(extended && levelHas) || showMeter}
                         levelTrackStart={levelTrackStart}
                     />
                 </Flex>

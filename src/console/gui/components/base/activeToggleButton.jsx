@@ -13,13 +13,19 @@ const useToggleLabel = (active, labels) => {
         return active ? t('On', 'short') : t('Off', 'short');
     }
 
+    // For a row that asks a question rather than switching something on the desk
+    if (labels === 'yesNo') {
+        return active ? t('Yes') : t('No');
+    }
+
     return active ? t('Active', 'singular') : t('Inactive', 'singular');
 };
 
 
 // Exported
 export const ActiveToggleButton = ({
-    active, onClick, disabled: disabledProp, size: sizeProp, inactiveColor = 'gray', labels = 'activeInactive',
+    active, onClick, disabled: disabledProp, size: sizeProp, activeColor = 'blue', inactiveColor = 'gray',
+    labels = 'activeInactive',
 }) => {
     const { disabled: deviceDisabled } = useDevice();
     const { textSize } = useUiSize();
@@ -31,7 +37,7 @@ export const ActiveToggleButton = ({
         <Button
             size={size}
             variant="soft"
-            color={active ? 'blue' : inactiveColor}
+            color={active ? activeColor : inactiveColor}
             onClick={onClick}
             disabled={disabled}
         >

@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
     useOutputOptions, useOutputResetAllWithSource,
-    useDevice, useOutputSource,
+    useDevice, useOutputSource, usePatchbayHas,
 } from '@magical-mixing/mixers-react';
 import {
     DropdownMenu, Flex, IconButton,
@@ -31,7 +31,7 @@ const OutputAddOption = ({ outputId, inputId }) => {
     } = useOutputSource(outputId);
 
     const sourceOption = useMemo(() => options
-        .find(o => o.type === 'input' && o.externalId === inputId), [options, inputId]);
+        .find(o => o.type === 'input' && o.inputId === inputId), [options, inputId]);
 
     const assigned = useMemo(() => (
         has && sourceOption && value === sourceOption.id
@@ -120,6 +120,7 @@ const Evaluate = ({ outputId, inputId }) => (
 
 const List = ({ inputId }) => {
     const { options } = useOutputOptions();
+    const { has: patchbayHas } = usePatchbayHas();
 
     return (
         <Flex direction="column" gapY="3" width="100%">
@@ -129,8 +130,8 @@ const List = ({ inputId }) => {
                 ))}
             </LabelControlTable.List>
             <Flex align="center" justify="end" gap="1">
-                <ResetOutputs inputId={inputId} />
-                <AddOutputs inputId={inputId} />
+                {!patchbayHas && <ResetOutputs inputId={inputId} />}
+                {!patchbayHas && <AddOutputs inputId={inputId} />}
             </Flex>
         </Flex>
     );

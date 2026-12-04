@@ -1,4 +1,8 @@
-const BUS_TYPE_ORDER = ['main', 'channel', 'line', 'secondary', 'effect', 'monitor'];
+// A type missing here sorts last in the bus list and is dropped from the chevron
+// navigation altogether, so every type a driver can declare belongs in it.
+const BUS_TYPE_ORDER = [
+    'main', 'channel', 'line', 'auxin', 'secondary', 'effect', 'matrix', 'monitor',
+];
 
 const busTypeOrderIndex = (type) => {
     const index = BUS_TYPE_ORDER.indexOf(type);

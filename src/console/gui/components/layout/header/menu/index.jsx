@@ -15,7 +15,7 @@ import { ICON_STYLE } from '../../../../helpers/values';
 import { HeaderIconButton } from '../iconButton';
 import Buses from './buses';
 import Wizard from './wizard';
-import Other from './other';
+import Routing from './routing';
 import Groups from './groups';
 import App from './app';
 import Help from './help';
@@ -23,6 +23,7 @@ import Troubleshooting from './troubleshooting';
 import Reset from './reset';
 import Scenes from './scenes';
 import { DropdownMenuContent, DropdownMenuSubContent } from './../../../base/dropdownMenuContent';
+import Tools from './tools';
 
 
 // Constants
@@ -53,19 +54,19 @@ export default () => {
     const { headerWizardWandShown } = useTheme();
     const { t } = useLanguage();
 
-    const focusedUnselect = useCallback(() => {
+    const focusedUnselect = useCallback(async () => {
+        await navigate('/', { flushSync: true });
         deviceRemove(focused);
-        navigate('/');
     }, [deviceRemove, focused, navigate]);
 
     const otherDevices = useMemo(() => devices
         .filter(d => d.deviceId !== focused?.deviceId), [devices, focused]);
 
-    const deviceSelect = useCallback(d => () => {
+    const deviceSelect = useCallback(d => async () => {
+        await navigate('/', { flushSync: true });
         if (focused?.deviceId !== d.deviceId) {
             focus(d);
         }
-        navigate('/');
     }, [focus, focused, navigate]);
 
     const goTo = useCallback(where => () => {
@@ -115,9 +116,11 @@ export default () => {
                 <DropdownMenu.Separator />
                 <Buses />
                 <DropdownMenu.Separator />
-                <Other />
+                <Routing />
                 <DropdownMenu.Separator />
                 <Groups />
+                <DropdownMenu.Separator />
+                <Tools />
                 <DropdownMenu.Separator />
                 <Scenes />
                 <DropdownMenu.Separator />

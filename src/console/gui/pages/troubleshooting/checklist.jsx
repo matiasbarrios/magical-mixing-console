@@ -91,6 +91,7 @@ const MainSoundChecklist = () => {
     const channels = useMemo(() => [
         ...ofType('channel'),
         ...ofType('line'),
+        ...ofType('auxin'),
     ], [ofType]);
     const [channelId, setChannelId] = useState(channels[0]?.id);
 

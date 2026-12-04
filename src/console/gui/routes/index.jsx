@@ -7,8 +7,12 @@ import bus from './bus';
 import fx from './fx';
 import input from './input';
 import output from './output';
+import patchbay from './patchbay';
 import scene from './scene';
+import show from './show';
+import snippet from './snippet';
 import automix from './automix';
+import talkback from './talkback';
 import dca from './dca';
 import mg from './mg';
 import settings from './settings';
@@ -26,8 +30,12 @@ export default [
     ...fx,
     ...input,
     ...output,
+    ...patchbay,
     ...scene,
+    ...show,
+    ...snippet,
     ...automix,
+    ...talkback,
     ...dca,
     ...mg,
     ...settings,

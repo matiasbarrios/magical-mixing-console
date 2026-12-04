@@ -9,12 +9,25 @@ import { readSetting, useDeviceSettings } from '../../../components/global/setti
 const BUS_VIEW_TAB_KEY = 'bus-view-tab';
 const TAB_PARAM = 'tab';
 
+// What a link asks for. A bus's tabs appear as the desk answers, so the asked one can be
+// missing for a moment: this waits for it, never loses to the remembered tab, and becomes
+// ?tab= once shown.
+const OPEN_TAB_PARAM = 'openTab';
+
+// Tabs that changed id. A link or a remembered tab still naming the old id opens the new one.
+const TAB_RENAMES = {
+    input: 'source',
+};
+
 
 // Internal
+const busTabUpgrade = tabId => TAB_RENAMES[tabId] ?? tabId;
+
+
 const buildBusPath = (busId, tabId) => {
     const path = `/bus/${busId}`;
     if (!tabId) return path;
-    return `${path}?${TAB_PARAM}=${encodeURIComponent(tabId)}`;
+    return `${path}?${OPEN_TAB_PARAM}=${encodeURIComponent(tabId)}`;
 };
 
 
@@ -26,7 +39,7 @@ const normalizeBusTabMemory = (value) => {
 
 const busTabForType = (memory, busType) => {
     if (!busType) return null;
-    const tabId = normalizeBusTabMemory(memory)[busType];
+    const tabId = busTabUpgrade(normalizeBusTabMemory(memory)[busType]);
     return typeof tabId === 'string' && tabId ? tabId : null;
 };
 
@@ -53,9 +66,10 @@ const resolveBusTab = (preferred, tabs, lastTab, defaultTab) => {
 // the tab list is still empty, so a shortcut does not lose to a default mid-load.
 // A legacy string in memory is ignored. undefined memory means settings are not read yet.
 const resolveBusViewTab = ({
-    urlTab, stateTab, tabs, memory, busType, defaultTab,
+    openTab, urlTab, stateTab, tabs, memory, busType, defaultTab,
 }) => {
     const ids = tabs.map(o => o.id);
+    if (openTab && ids.includes(openTab)) return openTab;
     const urlTabValid = !!urlTab && ids.includes(urlTab);
     const preferred = urlTabValid ? urlTab : stateTab;
     if (preferred && ids.includes(preferred)) return preferred;
@@ -102,21 +116,38 @@ const useBusViewTab = ({
     const [searchParams] = useSearchParams();
     const { memory, remember } = useBusLastTab();
 
-    const urlTab = searchParams.get(TAB_PARAM);
-    const stateTab = location.state?.tab;
+    const urlTabRaw = searchParams.get(TAB_PARAM);
+    const urlTab = urlTabRaw && busTabUpgrade(urlTabRaw);
+    const openTabRaw = searchParams.get(OPEN_TAB_PARAM);
+    const openTab = openTabRaw && busTabUpgrade(openTabRaw);
+    const stateTab = location.state?.tab && busTabUpgrade(location.state.tab);
 
     const tabActive = useMemo(() => resolveBusViewTab({
-        urlTab, stateTab, tabs, memory, busType, defaultTab,
-    }), [urlTab, stateTab, tabs, memory, busType, defaultTab]);
+        openTab, urlTab, stateTab, tabs, memory, busType, defaultTab,
+    }), [openTab, urlTab, stateTab, tabs, memory, busType, defaultTab]);
 
     useEffect(() => {
         if (!busId || !busType || !tabs.length || memory === undefined) return;
 
+        // A link's tab waits until the bus has it, and then is shown and remembered like any
+        if (openTab) {
+            if (!tabs.some(o => o.id === openTab)) return;
+            remember(busType, openTab);
+            const next = new URLSearchParams(searchParams);
+            next.delete(OPEN_TAB_PARAM);
+            next.set(TAB_PARAM, openTab);
+            navigate({ pathname: `/bus/${busId}`, search: next.toString() },
+                { replace: true, state: {} });
+            return;
+        }
+
         const urlTabValid = !!urlTab && tabs.some(o => o.id === urlTab);
         if (urlTabValid) {
             remember(busType, urlTab);
-            if (stateTab) {
-                navigate({ pathname: `/bus/${busId}`, search: searchParams.toString() },
+            if (stateTab || urlTabRaw !== urlTab) {
+                const next = new URLSearchParams(searchParams);
+                next.set(TAB_PARAM, urlTab);
+                navigate({ pathname: `/bus/${busId}`, search: next.toString() },
                     { replace: true, state: {} });
             }
             return;
@@ -130,7 +161,7 @@ const useBusViewTab = ({
         navigate({ pathname: `/bus/${busId}`, search: next.toString() },
             { replace: !!urlTab || !stateTab, state: {} });
     }, [
-        busId, busType, urlTab, stateTab, tabs, defaultTab, memory, remember,
+        busId, busType, openTab, urlTabRaw, urlTab, stateTab, tabs, defaultTab, memory, remember,
         navigate, searchParams,
     ]);
 
@@ -139,6 +170,8 @@ const useBusViewTab = ({
         if (searchParams.get(TAB_PARAM) === tabId) return;
         remember(busType, tabId);
         const next = new URLSearchParams(searchParams);
+        // Choosing a tab ends whatever a link asked for
+        next.delete(OPEN_TAB_PARAM);
         next.set(TAB_PARAM, tabId);
         navigate({ pathname: `/bus/${busId}`, search: next.toString() });
     }, [busId, busType, tabs, remember, navigate, searchParams]);
@@ -149,6 +182,7 @@ const useBusViewTab = ({
 
 // Exported
 export {
+    busTabUpgrade,
     buildBusPath,
     busTabForType,
     rememberBusTab,

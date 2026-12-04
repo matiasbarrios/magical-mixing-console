@@ -9,33 +9,10 @@ import { useUiSize } from '../../../components/theme';
 import Link from '../../../components/base/link';
 import { FallbackBusIcon, useFallbackBusColor, useFallbackBusIcon } from '../../../components/fallback';
 import { NameEditRow } from '../../../components/base/nameEditRow';
+import { useVocabulary } from '../../../components/language/vocabulary';
+import { buildBusPath } from './useBusViewTab';
 
 // Internal
-const busTypeAbbrev = {
-    channel: 'Ch',
-    effect: 'Eff',
-    line: 'Ln',
-    secondary: 'Aux',
-    main: 'Main',
-    monitor: 'Monitor',
-};
-
-
-const formatBusIdentifierShort = (type, number) => {
-    const abbrev = busTypeAbbrev[type] || `${type || ''}`.slice(0, 2);
-    if (!abbrev) return null;
-    if (number) return `${abbrev} ${number}`;
-    return abbrev;
-};
-
-
-const formatBusStereoIdentifierShort = (type, numberLeft, numberRight) => {
-    const left = formatBusIdentifierShort(type, numberLeft);
-    if (!left || numberRight === undefined || numberRight === null) return left;
-    return `${left} & ${numberRight}`;
-};
-
-
 const emptyBusName = (loading = false) => ({
     name: '',
     defaultName: '',
@@ -127,6 +104,7 @@ const BusIconNameContent = ({
     isDefault = false, truncate = false,
 }) => {
     const { get } = useBusOptions();
+    const { identifierShort } = useVocabulary();
     const { has: iconHas, value: iconValue } = useFallbackBusIcon(busId);
     const showIcon = iconHas && iconValue && iconValue !== 'none';
     const option = useMemo(() => get(busId), [get, busId]);
@@ -134,10 +112,10 @@ const BusIconNameContent = ({
     const showName = (!hideNameIfDefault || isDefault === false) && !(hideIdentifier && isDefault);
     const displayName = useMemo(() => {
         if (isDefault && option && !hideIdentifier) {
-            return formatBusIdentifierShort(option.type, option.number) || name;
+            return identifierShort(option.type, option.number) || name;
         }
         return name;
-    }, [isDefault, option, name, hideIdentifier]);
+    }, [isDefault, option, name, hideIdentifier, identifierShort]);
     const inheritColor = monochrome || inheritTypography;
     const activeColor = disabled ? 'gray' : color;
     const textColor = inheritColor ? undefined : activeColor;
@@ -192,7 +170,7 @@ const BusIconNameContent = ({
                 <Flex align="center" gapX="1" minWidth={truncate ? '0' : undefined} overflow={truncate ? 'hidden' : undefined}>
                     {showPrefix && (
                         <>
-                            <Text {...textProps}>
+                            <Text {...textProps} style={truncate ? { whiteSpace: 'nowrap', flexShrink: 0 } : undefined}>
                                 { prefix }
                             </Text>
                             {showName && (
@@ -213,11 +191,12 @@ const BusIconNameContent = ({
 
 const useBusIdentifierPrefix = (busId) => {
     const { get } = useBusOptions();
+    const { identifierShort } = useVocabulary();
     const option = useMemo(() => get(busId), [get, busId]);
     return useMemo(() => {
         if (!option) return null;
-        return formatBusIdentifierShort(option.type, option.number);
-    }, [option]);
+        return identifierShort(option.type, option.number);
+    }, [option, identifierShort]);
 };
 
 
@@ -228,6 +207,7 @@ const useBusIconNameVisible = (busId, {
     nameOverride,
 } = {}) => {
     const { get } = useBusOptions();
+    const { identifierShort } = useVocabulary();
     const { has: iconHas, value: iconValue } = useFallbackBusIcon(busId);
     const { name, isDefault } = useBusNameTranslated(busId);
     const showIcon = iconHas && iconValue && iconValue !== 'none';
@@ -237,10 +217,10 @@ const useBusIconNameVisible = (busId, {
         && !(hideIdentifier && isDefault);
     const displayName = useMemo(() => {
         if (isDefault && option && !hideIdentifier) {
-            return formatBusIdentifierShort(option.type, option.number) || name;
+            return identifierShort(option.type, option.number) || name;
         }
         return nameOverride || name;
-    }, [isDefault, option, name, hideIdentifier, nameOverride]);
+    }, [isDefault, option, name, hideIdentifier, nameOverride, identifierShort]);
     const prefix = identifierPrefix;
     const showPrefix = !!prefix && !hideIdentifier && (!showName || prefix !== displayName);
     return showIcon || showPrefix || (showName && !!displayName);
@@ -261,8 +241,6 @@ const useBusStereoIconNameVisible = (busIdLeft, busIdRight, { hideIdentifier = f
 
 // Exported
 export {
-    formatBusIdentifierShort,
-    formatBusStereoIdentifierShort,
     formatBusStereoName,
     useBusNameTranslated,
     useBusIdentifierPrefix,
@@ -339,9 +317,10 @@ export const BusStereoIconName = ({
 };
 
 
+// `tab` opens the bus on the tab that matters where the link is, rather than its last one
 export const BusIconNameLink = ({
     busId, nameOverride = '', variant = 'ghost', onContextMenu, identifierPrefix, size = '2',
-    hideNameIfDefault = false, hideIdentifier = false,
+    hideNameIfDefault = false, hideIdentifier = false, tab, suffix,
 }) => {
     const { disabled } = useDevice();
     const { name, isDefault, loading } = useBusNameTranslated(busId);
@@ -360,7 +339,7 @@ export const BusIconNameLink = ({
     }), [disabled]);
 
     return (
-        <Link size={size} variant={variant} color={disabled ? 'gray' : color} to={`/bus/${busId}`} disabled={disabled} onContextMenu={onContextMenu}>
+        <Link size={size} variant={variant} color={disabled ? 'gray' : color} to={buildBusPath(busId, tab)} disabled={disabled} onContextMenu={onContextMenu}>
             <Skeleton loading={loading} style={skeletonStyle}>
                 <Flex align="center" gapX="1" style={textStyle}>
                     <BusIconNameContent
@@ -374,6 +353,7 @@ export const BusIconNameLink = ({
                         hideIdentifier={hideIdentifier}
                         isDefault={nameOverride ? false : isDefault}
                     />
+                    { suffix }
                 </Flex>
             </Skeleton>
         </Link>
@@ -412,7 +392,9 @@ export const BusStereoIconNameLink = ({
 
 export const NameEdit = ({ busId, onEnter }) => {
     const { t, translateOption } = useLanguage();
-    const { has, value, set } = useBusName(busId);
+    const {
+        has, value, set, maxLength,
+    } = useBusName(busId);
     const { get } = useBusOptions();
     const option = useMemo(() => get(busId), [get, busId]);
     const placeholder = translateOption(option);
@@ -427,6 +409,7 @@ export const NameEdit = ({ busId, onEnter }) => {
             value={value}
             set={set}
             onEnter={onEnter}
+            maxLength={maxLength}
         />
     );
 };

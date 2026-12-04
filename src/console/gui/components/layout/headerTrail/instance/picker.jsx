@@ -4,9 +4,9 @@ import InputSectionInstance from '../../../../pages/input/view/sectionInstance';
 import FxSectionInstance from '../../../../pages/fx/view/sectionInstance';
 import DcaSectionInstance from '../../../../pages/dca/view/sectionInstance';
 import MgSectionInstance from '../../../../pages/mg/view/sectionInstance';
-import SceneSectionInstance from '../../../../pages/scene/view/sectionInstance';
 import OutputSectionInstance from '../../../../pages/output/view/sectionInstance';
 import VaultSectionInstance from '../../../../pages/vault/view/sectionInstance';
+import ShowSectionInstance from '../../../../pages/show/sectionInstance';
 
 
 // Exported
@@ -17,9 +17,9 @@ export const hasHeaderTrailInstancePicker = (instance) => {
         || instance.fxId != null
         || instance.dcaId != null
         || instance.mgId != null
-        || instance.sceneId != null
         || instance.outputId != null
-        || instance.vaultId != null;
+        || instance.vaultId != null
+        || instance.show === true;
 };
 
 
@@ -41,11 +41,11 @@ export default ({ instance }) => {
     if (instance.mgId != null) {
         return <MgSectionInstance mgId={instance.mgId} color={color} />;
     }
-    if (instance.sceneId != null) {
-        return <SceneSectionInstance sceneId={instance.sceneId} color={color} />;
-    }
     if (instance.outputId != null) {
         return <OutputSectionInstance outputId={instance.outputId} color={color} />;
+    }
+    if (instance.show === true) {
+        return <ShowSectionInstance color={color} />;
     }
     if (instance.vaultId != null) {
         return (

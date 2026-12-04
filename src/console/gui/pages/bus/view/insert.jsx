@@ -4,7 +4,7 @@ import {
     useDevice,
     useFxInsertHas,
     useFxType,
-    useFxInsertOn,
+    useFxInsertMode,
     useBusInsert,
     useBusInsertFx,
     useBusInsertOn,
@@ -30,7 +30,7 @@ import { useUiSize } from '../../../components/theme';
 const InsertModeHint = ({ fxId }) => {
     const { t } = useLanguage();
     const { has: insertHas } = useFxInsertHas(fxId);
-    const { has, value } = useFxInsertOn(fxId);
+    const { has, value } = useFxInsertMode(fxId);
 
     const showWarning = useMemo(() => insertHas && has && value === false, [
         insertHas, has, value,
@@ -55,13 +55,13 @@ const FxNameWithInsert = ({
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { textSize } = useUiSize();
-    const { has, value, set: setInsertOn } = useFxInsertOn(fxId);
+    const { has, value, set: setInsertOn } = useFxInsertMode(fxId);
     const { onValueChange, setOpened } = useDropdownSelect();
 
     const [confirmOpen, setConfirmOpen] = useState(false);
 
-    const insertUndetermined = useMemo(() => has && value === undefined, [has, value]);
-    const isInserted = useMemo(() => !has || value, [has, value]);
+    const insertUndetermined = !has;
+    const isInserted = has && value;
 
     const doAssign = useCallback(() => {
         onAssign(optionId);
@@ -185,7 +185,7 @@ const NullOption = ({ option, selected }) => {
 
 const FxOption = ({ option, selected, onAssign }) => {
     const { t } = useLanguage();
-    if (option.fxId === null) {
+    if (option.fxId == null) {
         return (
             <DropdownSelect.Option selected={selected === option.id} id={option.id}>
                 <Text size="2" color="gray" wrap="nowrap">{ t(option.name) }</Text>
@@ -219,7 +219,7 @@ const FxInsertSelect = ({ busId }) => {
 
     const displayValue = useMemo(() => {
         if (!selectedOption) return '';
-        if (selectedOption.fxId === null) return t(selectedOption.name);
+        if (selectedOption.fxId == null) return t(selectedOption.name);
         return translateTry(selectedOption.name);
     }, [selectedOption, t, translateTry]);
 
@@ -264,6 +264,8 @@ const FxInsertSelect = ({ busId }) => {
 const StatusRow = ({ busId }) => {
     const { t } = useLanguage();
     const { has, value, toggle } = useBusInsertOn(busId);
+    const { value: fxValue, get: fxGet } = useBusInsertFx(busId);
+    const assigned = fxGet(fxValue)?.fxId != null;
 
     if (!has || value === undefined) return null;
 
@@ -276,7 +278,11 @@ const StatusRow = ({ busId }) => {
             </LabelControlTable.Cell>
             <LabelControlTable.Cell>
                 <Flex align="center" justify="end" width="100%" minWidth="0">
-                    <ActiveToggleButton active={value} onClick={toggle} />
+                    <ActiveToggleButton
+                        active={value}
+                        onClick={toggle}
+                        inactiveColor={assigned ? 'amber' : 'gray'}
+                    />
                 </Flex>
             </LabelControlTable.Cell>
         </LabelControlTable.Row>
@@ -301,7 +307,7 @@ const EffectRow = ({ busId }) => {
                     <Flex align="center" justify="end" width="100%" minWidth="0">
                         <FxInsertSelect busId={busId} />
                     </Flex>
-                    {!!option?.fxId && <InsertModeHint fxId={option.fxId} />}
+                    {option?.fxId != null && <InsertModeHint fxId={option.fxId} />}
                 </Flex>
             </LabelControlTable.Cell>
         </LabelControlTable.Row>
@@ -312,7 +318,7 @@ const EffectRow = ({ busId }) => {
 const FxType = ({ busId, controlSize }) => {
     const { has, value, get } = useBusInsertFx(busId);
     const option = useMemo(() => get(value), [get, value]);
-    if (!has || !option || option.fxId === null) return null;
+    if (!has || !option || option.fxId == null) return null;
     return <Type fxId={option.fxId} controlSize={controlSize} />;
 };
 
@@ -321,7 +327,7 @@ const ParametersIFHas = ({ busId, controlSize }) => {
     const { has, value, get } = useBusInsertFx(busId);
     const option = useMemo(() => get(value), [get, value]);
 
-    if (!has || !option || option.fxId === null) return null;
+    if (!has || !option || option.fxId == null) return null;
 
     return <Parameters fxId={option.fxId} controlSize={controlSize} />;
 };

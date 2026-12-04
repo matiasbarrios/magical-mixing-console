@@ -25,13 +25,16 @@ const LANGUAGE_OPTIONS = [
 ];
 
 
+// Constants
+const DEFAULT_LANGUAGE = 'en';
+
+
 // Variables
-let osLanguage = null;
+let osLanguage = DEFAULT_LANGUAGE;
 
 
 // Exported
 export const getTranslation = (language, key, subkey) => {
-    // If language not present or translation not available then use the key itself
     if (!languages[language] || !languages[language][key] || !languages[language][key]) {
         return key;
     }
@@ -41,11 +44,11 @@ export const getTranslation = (language, key, subkey) => {
 
 
 export const translationInitialize = async (platformOSLanguage) => {
-    osLanguage = platformOSLanguage || 'en';
+    osLanguage = platformOSLanguage || DEFAULT_LANGUAGE;
 };
 
 
 export const getOSLanguage = () => osLanguage;
 
 
-export { LANGUAGE_OPTIONS };
+export { DEFAULT_LANGUAGE, LANGUAGE_OPTIONS };

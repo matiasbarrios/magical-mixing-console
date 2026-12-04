@@ -1,6 +1,6 @@
 // Requirements
 import { useCallback, useMemo } from 'react';
-import { useBusInputId, useBusOptions } from '@magical-mixing/mixers-react';
+import { useBusSourceInput, useBusOptions } from '@magical-mixing/mixers-react';
 import { Flex } from '@radix-ui/themes';
 import { useUiSize } from '../../components/theme';
 import { BusIconNameLinkLabeled } from '../bus/view/name';
@@ -9,16 +9,15 @@ import { BusIconNameLinkLabeled } from '../bus/view/name';
 // Internal
 const AssignedBus = ({ busId, inputId }) => {
     const { textSize } = useUiSize();
-    const { has, value, get } = useBusInputId(busId);
+    const { has, value } = useBusSourceInput(busId);
 
-    const isOption = useMemo(() => !!get(inputId), [get, inputId]);
     const assigned = useMemo(() => value === inputId, [value, inputId]);
 
     const stopRowOpen = useCallback((e) => {
         e.stopPropagation();
     }, []);
 
-    if (!has || !isOption || !assigned) return null;
+    if (!has || !assigned) return null;
 
     return (
         <Flex
@@ -26,7 +25,7 @@ const AssignedBus = ({ busId, inputId }) => {
             onPointerDown={stopRowOpen}
             onClick={stopRowOpen}
         >
-            <BusIconNameLinkLabeled busId={busId} size={textSize} variant="ghost" />
+            <BusIconNameLinkLabeled busId={busId} size={textSize} variant="ghost" tab="source" />
         </Flex>
     );
 };

@@ -209,7 +209,9 @@ const linked = async (features, busId) => {
 };
 
 
-const preampChanges = async (features, inputFrom, inputTo) => {
+const preampChanges = async (features, inputFrom, inputTo, keepSource) => {
+    if (inputFrom === inputTo && keepSource) return { changes: [] };
+
     // Same physical input: resetting the source can clear that preamp when it
     // is the source channel's default. Refuse instead of wiping the only gain.
     if (inputFrom === inputTo) {
@@ -255,38 +257,42 @@ const inputIdFrom = result => (
 );
 
 
-const channelPreampChanges = async (features, busIdFrom, busIdTo) => {
-    const inputFromResult = await fetchPathRetry(features, `bus.input(${busIdFrom}).id`);
-    const inputToResult = await fetchPathRetry(features, `bus.input(${busIdTo}).id`);
+const channelPreampChanges = async (features, busIdFrom, busIdTo, keepSource) => {
+    const inputFromResult = await fetchPathRetry(features, `bus.source(${busIdFrom}).id`);
+    const inputToResult = await fetchPathRetry(features, `bus.source(${busIdTo}).id`);
     if (inputFromResult.outcome !== 'ok' || inputToResult.outcome !== 'ok') {
         return { error: BUS_MOVE_CAPTURE_FAILED };
     }
 
     const inputFrom = inputIdFrom(inputFromResult);
     if (inputFrom === null) return { changes: [] };
-    return preampChanges(features, inputFrom, inputIdFrom(inputToResult));
+    return preampChanges(features, inputFrom, inputIdFrom(inputToResult), keepSource);
 };
 
 
 const secondaryExtraChanges = async (
-    features, bus, busIdFrom, busIdTo, sidechainIds
+    features, bus, busIdFrom, busIdTo, sidechainIds, keepSource
 ) => {
     const skip = new Set([busIdFrom, busIdTo]);
     const captured = await captureFeaturePaths(features, ({ enqueuePath }) => {
         receptionPaths(bus.options, busIdFrom, skip).forEach(enqueuePath);
-        sidechainFollowPaths(bus.options, skip).forEach(enqueuePath);
+        if (!keepSource) sidechainFollowPaths(bus.options, skip).forEach(enqueuePath);
     });
     if (!captured.ok) return { error: BUS_MOVE_CAPTURE_FAILED };
+    const receptions = receptionMoveChanges(captured.values, busIdFrom, busIdTo);
+    if (keepSource) return { changes: receptions };
     return {
         changes: [
-            ...receptionMoveChanges(captured.values, busIdFrom, busIdTo),
+            ...receptions,
             ...sidechainFollowChanges(captured.values, sidechainIds.from, sidechainIds.to),
         ],
     };
 };
 
 
-const moveBus = async (features, runScheduled, busIdFrom, busIdTo) => {
+const transferBus = async (
+    features, runScheduled, busIdFrom, busIdTo, keepSource
+) => {
     const {
         bus, input, dca, mg,
     } = features || {};
@@ -315,10 +321,12 @@ const moveBus = async (features, runScheduled, busIdFrom, busIdTo) => {
         to: sidechainSourceId(to),
     };
     let extra = { changes: [] };
-    if (from.type === 'channel') extra = await channelPreampChanges(features, busIdFrom, busIdTo);
+    if (from.type === 'channel') {
+        extra = await channelPreampChanges(features, busIdFrom, busIdTo, keepSource);
+    }
     if (from.type === 'secondary') {
         extra = await secondaryExtraChanges(
-            features, bus, busIdFrom, busIdTo, sidechainIds
+            features, bus, busIdFrom, busIdTo, sidechainIds, keepSource
         );
     }
     if (extra.error) return fail(extra.error);
@@ -329,8 +337,8 @@ const moveBus = async (features, runScheduled, busIdFrom, busIdTo) => {
     ];
     if (!changes.length) return fail(BUS_MOVE_CAPTURE_FAILED);
 
-    // Insert can belong to only one bus. Free it on the source before
-    // assigning it on the destination.
+    // Insert can belong to only one bus: a move frees it on the source before
+    // assigning it on the destination, a copy leaves the destination's own.
     const insertChanges = [];
     const otherChanges = [];
     changes.forEach((change) => {
@@ -341,6 +349,8 @@ const moveBus = async (features, runScheduled, busIdFrom, busIdTo) => {
     await runScheduled((sched) => {
         otherChanges.forEach(change => sched(features, change));
     });
+    if (keepSource) return { ok: true };
+
     await runScheduled((sched) => {
         busReset(
             sched, bus, input, dca, mg, busIdFrom
@@ -370,8 +380,16 @@ export const useBusMove = (busIdFrom) => {
     const { runScheduled } = useChanges();
 
     const move = useCallback(busIdTo => (
-        moveBus(features, runScheduled, busIdFrom, busIdTo)
+        transferBus(
+            features, runScheduled, busIdFrom, busIdTo, false
+        )
     ), [features, runScheduled, busIdFrom]);
 
-    return { move };
+    const copy = useCallback(busIdTo => (
+        transferBus(
+            features, runScheduled, busIdFrom, busIdTo, true
+        )
+    ), [features, runScheduled, busIdFrom]);
+
+    return { move, copy };
 };

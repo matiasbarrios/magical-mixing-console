@@ -1,10 +1,11 @@
 // Requirements
 import { useCallback, useState } from 'react';
 import {
-    Button, Flex, IconButton, Spinner, Text,
+    Flex, IconButton, Spinner, Text,
 } from '@radix-ui/themes';
-import { Pencil1Icon, TrashIcon } from '@radix-ui/react-icons';
+import { Pencil1Icon, PlayIcon, TrashIcon } from '@radix-ui/react-icons';
 import { useDevice } from '@magical-mixing/mixers-react';
+import SaveIcon from '../../components/base/saveIcon';
 import { ICON_STYLE } from '../../helpers/values';
 import { useLanguage } from '../../components/language';
 import { useUiSize } from '../../components/theme';
@@ -58,35 +59,6 @@ export default ({
                     onPointerDown={stopRowOpen}
                     onClick={stopRowOpen}
                 >
-                    <Button
-                        size={textSize}
-                        variant="soft"
-                        color="gray"
-                        disabled={busy}
-                        onClick={loadShow}
-                    >
-                        {loading ? <Spinner size="2" /> : t('Load')}
-                    </Button>
-                    <Button
-                        size={textSize}
-                        variant="soft"
-                        color="gray"
-                        disabled={busy}
-                        onClick={saveShow}
-                    >
-                        { t('Save') }
-                    </Button>
-                    <IconButton
-                        size={textSize}
-                        variant="soft"
-                        radius="full"
-                        color="gray"
-                        disabled={busy}
-                        onClick={onEdit}
-                        aria-label={t('Rename')}
-                    >
-                        <Pencil1Icon style={ICON_STYLE} />
-                    </IconButton>
                     {!loading && (
                         <Alert onAccept={onErase} title={`${t('Erase')} ${vaultName}`} accept={t('Erase')}>
                             {doOpen => (
@@ -104,6 +76,39 @@ export default ({
                             )}
                         </Alert>
                     )}
+                    <IconButton
+                        size={textSize}
+                        variant="soft"
+                        radius="full"
+                        color="gray"
+                        disabled={busy}
+                        onClick={onEdit}
+                        aria-label={t('Rename')}
+                    >
+                        <Pencil1Icon style={ICON_STYLE} />
+                    </IconButton>
+                    <IconButton
+                        size={textSize}
+                        variant="soft"
+                        radius="full"
+                        color="gray"
+                        disabled={busy}
+                        onClick={loadShow}
+                        aria-label={t('Load')}
+                    >
+                        {loading ? <Spinner size="2" /> : <PlayIcon style={ICON_STYLE} />}
+                    </IconButton>
+                    <IconButton
+                        size={textSize}
+                        variant="soft"
+                        radius="full"
+                        color="gray"
+                        disabled={busy}
+                        onClick={saveShow}
+                        aria-label={t('Save')}
+                    >
+                        <SaveIcon />
+                    </IconButton>
                 </Flex>
             </Flex>
             {loadOpened && (

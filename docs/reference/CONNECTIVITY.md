@@ -1,6 +1,6 @@
 # Device connectivity — actors, responsibilities, and socket ownership
 
-This document describes **who does what** when MMC discovers and connects to a mixer (today: Behringer X Air family over OSC/UDP). It complements [ARCHITECTURE.md](./ARCHITECTURE.md) (layer overview) and [CONCEPTS.md](./CONCEPTS.md) (mixer domain terms).
+This document describes **who does what** when MMC discovers and connects to a mixer (today: Behringer X Air family over OSC/UDP). It complements [ARCHITECTURE.md](./ARCHITECTURE.md) (layer overview) and [GLOSSARY.md](./GLOSSARY.md) (mixer domain terms).
 
 Use this doc when changing search, connect, pause/resume, or any network behaviour — so changes stay in the right layer.
 
@@ -277,6 +277,12 @@ sequenceDiagram
 
 On resume, mixers re-enables processing and renews subscriptions **on the same socket** — no reconnect from platform.
 
+Resume is silent when the desk answers:
+
+- The online check counts the TTL from the moment of resume, not from the last answer before the pause (inbound was ignored while halted). A desk that was online stays online unless it fails to answer for a full TTL; one that was already offline stays offline until it answers.
+- What is on screen keeps its value and is read again in full (`cacheRefetch({ keepValues: true })`), so nothing is redrawn empty and the loading indicator stays quiet. The same applies when the desk comes back after being offline.
+- A snippet, or a cue that fires no scene, keeps what is on screen the same way. A scene, or a cue that fires one, clears it and is read from scratch. A new connection (another day, or after disconnecting) starts from the values saved on disk, which are read in full as each screen shows them.
+
 ---
 
 ## What each layer exposes (abstract API)
@@ -346,5 +352,5 @@ On resume, mixers re-enables processing and renews subscriptions **on the same s
 | Doc | Purpose |
 |-----|---------|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Full layer map and “where to fix what” |
-| [CONCEPTS.md](./CONCEPTS.md) | Bus, input, scene, etc. |
+| [GLOSSARY.md](./GLOSSARY.md) | Bus, input, scene, etc. |
 | [GUI.md](../gui/GUI.md) | React performance patterns for subscribed controls |

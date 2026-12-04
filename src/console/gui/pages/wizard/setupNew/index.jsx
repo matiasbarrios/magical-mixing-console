@@ -113,7 +113,7 @@ export default ({ open, onOpenChange }) => {
             setupTypeId,
             flow: type?.flow ?? 'channel',
             inputId: null,
-            outputId: null,
+            destination: null,
             configure: configureFromSetupType(type),
             kickSidechain: kickSidechainFromSetupType(type),
             vocalDucking: vocalDuckingFromSetupType(type),
@@ -136,8 +136,8 @@ export default ({ open, onOpenChange }) => {
         setState(s => ({ ...s, stereoLink }));
     }, []);
 
-    const onOutputChange = useCallback((id) => {
-        setState(s => ({ ...s, outputId: id }));
+    const onDestinationChange = useCallback((destination) => {
+        setState(s => ({ ...s, destination }));
     }, []);
 
     const onWhoChange = useCallback((who) => {
@@ -219,11 +219,11 @@ export default ({ open, onOpenChange }) => {
                     busId={state.busId}
                     inputId={state.inputId}
                     stereoLink={state.stereoLink}
-                    outputId={state.outputId}
+                    destination={state.destination}
                     onSelect={onBusSelect}
                     onInputChange={onInputChange}
                     onStereoLinkChange={onStereoLinkChange}
-                    onOutputChange={onOutputChange}
+                    onDestinationChange={onDestinationChange}
                 />
             );
         }
@@ -274,7 +274,7 @@ export default ({ open, onOpenChange }) => {
         return null;
     }, [
         disabled, followUp, onBusSelect, onFollowUpChannel, onFollowUpMonitor,
-        onInputChange, onOutputChange, onSetupTypeSelect,
+        onInputChange, onDestinationChange, onSetupTypeSelect,
         onStereoLinkChange, onWhoChange, setupType, state, step,
     ]);
 

@@ -6,7 +6,9 @@ import { hasCall, hasGetOnlyOnce } from '../../helpers/feature';
 import { pathGet } from '../../helpers/path';
 import { DeviceContext } from '..';
 import { useChanges } from '../../helpers/changes';
-import { APP_SCENE_PATH_PREFIXES, runAppSceneCaptureDiscovery } from './capturePaths';
+import {
+    APP_SCENE_PATH_PREFIXES, appScenePathUpgrade, runAppSceneCaptureDiscovery,
+} from './capturePaths';
 
 
 // Constants
@@ -57,7 +59,7 @@ export const SceneAppProvider = ({ children }) => {
 
 
 export const useSceneApp = () => {
-    const { features } = useContext(DeviceContext);
+    const { features, loadingFullArm } = useContext(DeviceContext);
     const {
         runningCheckTimer, runningLastUpdate, running, setRunning, pathsToGet,
         valuesCaptured, remaining, setRemaining,
@@ -252,13 +254,14 @@ export const useSceneApp = () => {
             return;
         }
         const changes = Object.keys(pathsValues)
-            .filter(path => APP_SCENE_PATH_PREFIXES.some(prefix => path.startsWith(prefix)))
-            .map(path => [path, pathsValues[path]]);
+            .map(path => [appScenePathUpgrade(path), pathsValues[path]])
+            .filter(([path]) => APP_SCENE_PATH_PREFIXES.some(prefix => path.startsWith(prefix)));
         await runScheduled((sched) => {
             changes.forEach(change => sched(features, change));
         });
+        loadingFullArm();
         if (onComplete) await onComplete();
-    }, [features, runScheduled]);
+    }, [features, runScheduled, loadingFullArm]);
 
     return {
         capture, load, running, remaining, captureTotal, captureCompleted,

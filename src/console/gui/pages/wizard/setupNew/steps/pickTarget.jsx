@@ -4,12 +4,12 @@ import {
     Box, Button, Flex, Text,
 } from '@radix-ui/themes';
 import {
-    useBusAssignableOutputs, useBusInputId, useBusOptions, useBusStereoLink,
+    useBusDestinations, useBusSourceId, useBusOptions, useBusStereoLink,
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../../components/language';
 import { useScreen } from '../../../../components/base/screen';
 import { useUiSize } from '../../../../components/theme';
-import { formatBusIdentifierShort } from '../../../bus/view/name';
+import { useVocabulary } from '../../../../components/language/vocabulary';
 import InputPicker from './inputPicker';
 import OutputPicker from './outputPicker';
 
@@ -17,14 +17,15 @@ import OutputPicker from './outputPicker';
 // Internal
 const BusOption = ({ bus, selected, onSelect }) => {
     const { translateOption } = useLanguage();
+    const { identifierShort } = useVocabulary();
     const { textSize } = useUiSize();
 
     const label = useMemo(() => {
         if (bus.type === 'secondary') {
-            return formatBusIdentifierShort(bus.type, bus.number);
+            return identifierShort(bus.type, bus.number);
         }
         return translateOption(bus);
-    }, [bus, translateOption]);
+    }, [bus, translateOption, identifierShort]);
 
     const onClick = useCallback(() => {
         onSelect(bus.id);
@@ -48,8 +49,8 @@ const BusOption = ({ bus, selected, onSelect }) => {
 
 // Exported
 export default ({
-    flow, busId, inputId, stereoLink, outputId,
-    onSelect, onInputChange, onStereoLinkChange, onOutputChange,
+    flow, busId, inputId, stereoLink, destination,
+    onSelect, onInputChange, onStereoLinkChange, onDestinationChange,
 }) => {
     const { t } = useLanguage();
     const { textSize } = useUiSize();
@@ -62,28 +63,29 @@ export default ({
         gap: 'var(--space-2)',
         width: '100%',
     }), [lg, md, xl]);
-    const { has: hasInput, value: currentInputId } = useBusInputId(busId ?? 0);
+    const {
+        has: hasInput, value: currentInputId, defaultOption: sourceDefault,
+    } = useBusSourceId(busId ?? 0);
     const { has: hasStereoLink, value: currentStereoLink } = useBusStereoLink(busId ?? 0);
-    const { outputs: assignableOutputs, defaultOutputId } = useBusAssignableOutputs(busId);
+    const { defaultKey: destinationDefault } = useBusDestinations(busId);
 
+    // `auxin` is this project's other name for a line level bus, so it belongs wherever
+    // `line` does. See the note on busTypeAbbrev in pages/bus/view/name.
     const buses = useMemo(() => {
         if (flow === 'monitor') return ofType('secondary');
-        return [...ofType('channel'), ...ofType('line')];
+        return [...ofType('channel'), ...ofType('line'), ...ofType('auxin')];
     }, [flow, ofType]);
 
     useEffect(() => {
         if (busId === null) return;
         const bus = get(busId);
         if (flow === 'monitor' && bus?.type === 'secondary') {
-            if (defaultOutputId !== null) {
-                onOutputChange(defaultOutputId);
-            } else if (assignableOutputs[0]) {
-                onOutputChange(assignableOutputs[0].id);
-            }
+            if (destinationDefault !== null) onDestinationChange(destinationDefault);
             return;
         }
+        // A channel starts on the Source it ships with, which is the one sharing its number
         if (bus?.type === 'channel') {
-            onInputChange(busId);
+            if (sourceDefault) onInputChange(sourceDefault.id);
             return;
         }
         if (hasInput && currentInputId !== undefined) {
@@ -95,8 +97,8 @@ export default ({
             onStereoLinkChange(false);
         }
     }, [
-        assignableOutputs, busId, currentInputId, currentStereoLink, defaultOutputId, flow,
-        get, hasInput, hasStereoLink, onInputChange, onOutputChange, onStereoLinkChange,
+        busId, currentInputId, currentStereoLink, destinationDefault, flow, get, hasInput,
+        hasStereoLink, onDestinationChange, onInputChange, onStereoLinkChange, sourceDefault,
     ]);
 
     const handleSelect = useCallback((id) => {
@@ -123,8 +125,8 @@ export default ({
             {busId !== null && flow === 'monitor' && (
                 <OutputPicker
                     busId={busId}
-                    outputId={outputId}
-                    onOutputChange={onOutputChange}
+                    destination={destination}
+                    onDestinationChange={onDestinationChange}
                 />
             )}
             {busId !== null && flow !== 'monitor' && (

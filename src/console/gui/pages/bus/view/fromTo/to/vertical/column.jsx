@@ -5,13 +5,14 @@ import {
     useBusStereoLink, useBusToLevel, useBusToOn, useBusToPan, useBusToTap,
 } from '@magical-mixing/mixers-react';
 import { useScreen } from '../../../../../../components/base/screen';
-import { useUiSize } from '../../../../../../components/theme';
+import { useTheme, useUiSize } from '../../../../../../components/theme';
 import { useLanguage } from '../../../../../../components/language';
 import { TapDropdown } from '../../tap';
 import Pan from '../../pan';
-import Level from '../../level';
+import Level, { useBusToMeterOnly } from '../../level';
 import DisableOnOrLevelAbove from '../../disableOnOrLevelAbove';
 import { DestinationBusNameArea } from '../openTo';
+import { verticalColumnWidthGet } from '../../columnWidth';
 
 
 // Internal
@@ -26,11 +27,13 @@ const ColumnInner = ({ busIdFrom, busIdTo, linkDestination }) => {
     const { t } = useLanguage();
     const { xs, sm } = useScreen();
     const { meterSliderTrackSizePx, knobSizePx } = useUiSize();
+    const { busStripSize } = useTheme();
 
     const { has: tapHas } = useBusToTap(busIdFrom, busIdTo);
     const { has: onHas, value: on } = useBusToOn(busIdFrom, busIdTo);
     const { has: panHas } = useBusToPan(busIdFrom, busIdTo);
     const { has: levelHas } = useBusToLevel(busIdFrom, busIdTo);
+    const meterOnly = useBusToMeterOnly(busIdFrom, busIdTo);
 
     const {
         has: stereoLinkHas, value: stereoLinkValue, pair: stereoLinkPair,
@@ -44,29 +47,19 @@ const ColumnInner = ({ busIdFrom, busIdTo, linkDestination }) => {
 
     const showFader = levelHas && extended;
 
+    const showMeter = useMemo(() => meterOnly && (!onHas || on),
+        [meterOnly, onHas, on]);
+
     const showStereoPan = extended && stereoLinked && stereoLinkPair && panHas;
 
-    const columnWidth = useMemo(() => {
-        let sidePadding = 27;
-        let minWidth = 51;
-        let stereoGap = 12;
-
-        if (xs) {
-            sidePadding = 15;
-            minWidth = 44;
-            stereoGap = 6;
-        } else if (sm) {
-            sidePadding = 20;
-            minWidth = 48;
-            stereoGap = 8;
-        }
-
-        const base = Math.max(minWidth, meterSliderTrackSizePx + sidePadding);
-        if (showStereoPan) {
-            return Math.max(base, knobSizePx * 2 + stereoGap);
-        }
-        return base;
-    }, [meterSliderTrackSizePx, knobSizePx, showStereoPan, xs, sm]);
+    const columnWidth = useMemo(() => verticalColumnWidthGet({
+        xs,
+        sm,
+        meterSliderTrackSizePx,
+        knobSizePx,
+        twoKnobs: showStereoPan,
+        busStripSize,
+    }), [meterSliderTrackSizePx, knobSizePx, showStereoPan, xs, sm, busStripSize]);
 
     return (
         <Flex
@@ -83,7 +76,7 @@ const ColumnInner = ({ busIdFrom, busIdTo, linkDestination }) => {
                 busIdTo={busIdTo}
                 ariaLabel={t('Remove from sends')}
             />
-            {showFader ? (
+            {showFader || showMeter ? (
                 <Flex
                     flexGrow="1"
                     align="center"

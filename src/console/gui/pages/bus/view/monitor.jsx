@@ -4,6 +4,7 @@ import {
     useBusMonitorMono,
     useBusMonitorChannelLineEffectTap,
     useBusMonitorSecondaryTap,
+    useBusMonitorDcaTap,
     useDevice,
     useBusMonitorSource,
     useBusMonitorSourceId,
@@ -12,6 +13,8 @@ import {
     useBusMonitorDimOn,
     useBusMonitorDimAttenuation,
     useBusMonitorDimAtPreLevel,
+    useBusMonitorDelayOn,
+    useBusMonitorDelayTime,
 } from '@magical-mixing/mixers-react';
 import {
     Dialog, Flex, Text,
@@ -28,6 +31,7 @@ import { MeterSlider } from '../../../components/base/meterSlider';
 import { ONE } from '../../../helpers/values';
 import { DropdownSelect } from '../../../components/base/dropdownSelect';
 import { ActiveToggleButton } from '../../../components/base/activeToggleButton';
+import { DelayControl } from '../../../components/base/delayControl';
 
 
 // Internal
@@ -139,8 +143,50 @@ const SecondaryTap = ({ busId }) => {
 };
 
 
-const SourceId = ({ busId }) => {
+const DcaTap = ({ busId }) => {
     const { t } = useLanguage();
+    const {
+        has, value, set, options, get,
+    } = useBusMonitorDcaTap(busId);
+
+    const option = useMemo(() => get(value), [get, value]);
+
+    if (!has || value === undefined) return null;
+
+    return (
+        <LabelControlTable.Row>
+            <LabelControlTable.Cell width={LABEL_WIDTH}>
+                <Label>
+                    { t('DCA tap to monitor') }
+                </Label>
+            </LabelControlTable.Cell>
+            <LabelControlTable.Cell>
+                <Flex align="center" justify="end" width="100%" minWidth="0">
+                    <DropdownSelect.Root set={set}>
+                        <DropdownSelect.Trigger square variant="soft" color="gray">
+                            <Text size="1" wrap="nowrap">{ t(option?.name) }</Text>
+                        </DropdownSelect.Trigger>
+                        <DropdownSelect.Content>
+                            {options.map(o => (
+                                <DropdownSelect.Option
+                                    key={o.id}
+                                    id={o.id}
+                                    selected={value === o.id}
+                                >
+                                    <Text size="1">{ t(o.name) }</Text>
+                                </DropdownSelect.Option>
+                            ))}
+                        </DropdownSelect.Content>
+                    </DropdownSelect.Root>
+                </Flex>
+            </LabelControlTable.Cell>
+        </LabelControlTable.Row>
+    );
+};
+
+
+const SourceId = ({ busId }) => {
+    const { t, translateName } = useLanguage();
     const {
         has, value, set, options, get,
     } = useBusMonitorSourceId(busId);
@@ -160,7 +206,7 @@ const SourceId = ({ busId }) => {
                 <Flex align="center" justify="end" width="100%" minWidth="0">
                     <DropdownSelect.Root set={set}>
                         <DropdownSelect.Trigger square variant="soft" color="gray">
-                            <Text size="1" wrap="nowrap">{ t(option?.name) }</Text>
+                            <Text size="1" wrap="nowrap">{ translateName(option?.name) }</Text>
                         </DropdownSelect.Trigger>
                         <DropdownSelect.Content>
                             {options.map(o => (
@@ -169,7 +215,7 @@ const SourceId = ({ busId }) => {
                                     id={o.id}
                                     selected={value === o.id}
                                 >
-                                    <Text size="1">{ t(o.name) }</Text>
+                                    <Text size="1">{ translateName(o.name) }</Text>
                                 </DropdownSelect.Option>
                             ))}
                         </DropdownSelect.Content>
@@ -379,13 +425,39 @@ const Dim = ({ busId }) => {
 };
 
 
+const Delay = ({ busId }) => {
+    const { t } = useLanguage();
+    const on = useBusMonitorDelayOn(busId);
+    const time = useBusMonitorDelayTime(busId);
+
+    if (!on.has && !time.has) return null;
+
+    return (
+        <LabelControlTable.Row>
+            <LabelControlTable.Cell width={LABEL_WIDTH}>
+                <Label>
+                    { t('Delay') }
+                </Label>
+            </LabelControlTable.Cell>
+            <LabelControlTable.Cell>
+                <Flex align="center" justify="end" width="100%" minWidth="0">
+                    <DelayControl on={on} time={time} />
+                </Flex>
+            </LabelControlTable.Cell>
+        </LabelControlTable.Row>
+    );
+};
+
+
 const Monitor = ({ busId }) => (
     <LabelControlTable.List className={LABEL_CONTROL_CLASS}>
         <Mono busId={busId} />
         <ChannelLineEffectTap busId={busId} />
         <SecondaryTap busId={busId} />
+        <DcaTap busId={busId} />
         <Dim busId={busId} />
         <Source busId={busId} />
+        <Delay busId={busId} />
     </LabelControlTable.List>
 );
 

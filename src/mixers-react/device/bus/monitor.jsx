@@ -63,6 +63,21 @@ export const useBusMonitorSecondaryTap = (busId) => {
 };
 
 
+export const useBusMonitorDcaTap = (busId) => {
+    const { features: { bus: { monitor: { dcaTap } } } } = useContext(DeviceContext);
+
+    const [has, value, set] = useHasGetSet(dcaTap, busId);
+
+    const options = useOptions(dcaTap, busId);
+
+    const get = useCallback(dcaTapId => options.find(o => o.id === dcaTapId), [options]);
+
+    return {
+        has, value, set, options, get,
+    };
+};
+
+
 export const useBusMonitorSource = (busId) => {
     const { features: { bus: { monitor: { source } } } } = useContext(DeviceContext);
 
@@ -146,5 +161,28 @@ export const useBusMonitorDimAtPreLevel = (busId) => {
 
     return {
         has, value, set, toggle,
+    };
+};
+
+
+export const useBusMonitorDelayOn = (busId) => {
+    const { features: { bus: { monitor: { delay: { on } } } } } = useContext(DeviceContext);
+
+    const [has, value, set, toggle] = useHasGetSet(on, busId);
+
+    return {
+        has, value, set, toggle,
+    };
+};
+
+
+// In milliseconds
+export const useBusMonitorDelayTime = (busId) => {
+    const { features: { bus: { monitor: { delay: { time } } } } } = useContext(DeviceContext);
+
+    const [has, value, set] = useHasGetSet(time, busId);
+
+    return {
+        has, value, set, minimum: time.minimum, maximum: time.maximum,
     };
 };

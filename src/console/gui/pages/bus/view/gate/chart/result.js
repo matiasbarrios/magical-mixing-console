@@ -22,7 +22,6 @@ const outputGainGet = (inputGain, parameters) => {
     if (['Exp 2:1', 'Exp 3:1', 'Exp 4:1'].includes(mode)) {
         const ratio = ratios[mode];
 
-        // No attenuation
         if (inputGain > threshold) return inputGain;
 
         // Apply expansion
@@ -32,7 +31,6 @@ const outputGainGet = (inputGain, parameters) => {
         // Calculate the actual attenuation (positive value)
         const attenuation = inputGain - outputGain;
 
-        // Limit the attenuation to the maximum range
         if (attenuation > range) {
             outputGain = inputGain - range;
         }
@@ -40,13 +38,11 @@ const outputGainGet = (inputGain, parameters) => {
         return outputGain;
     }
 
-    // Gate mode
     if (mode === 'Gate') {
         if (inputGain > threshold) return inputGain;
         return inputGain - range;
     }
 
-    // Ducker mode
     if (mode === 'Ducker') {
         if (inputGain > threshold) return inputGain - range;
         return inputGain;
@@ -79,12 +75,10 @@ export const createResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Build the function for creating the line
     chart.resultLine = line()
         .x(d => xScale(d[0]))
         .y(d => yScaleLeft(d[1]));
 
-    // Creating the line
     resultContainer.selectAll('#gateLineResult')
         .data([points])
         .enter()
@@ -103,7 +97,6 @@ export const updateResult = (chart, parameters) => {
 
     const points = getResultPoints(chart, parameters);
 
-    // Creating the line
     resultContainer.selectAll('#gateLineResult')
         .data([points])
         .attr('d', resultLine);

@@ -24,17 +24,17 @@ export const busCapture = async (device) => {
         },
     });
 
-    await captureValues('Bus input', bus.input, busIds, {
+    await captureValues('Bus source', bus.source, busIds, {
         onHas: async (busId) => {
-            await captureValue(busId, bus.input.id, {
+            await captureValue(busId, bus.source.id, {
                 onGotten: async (inputId) => {
                     if (inputId === undefined || inputId === null) return;
-                    await captureValue(inputId, bus.input.trim, {
+                    await captureValue(inputId, bus.source.trim, {
                         parentId: busId,
                     });
                 },
             });
-            await captureValue(busId, bus.input.volume);
+            await captureValue(busId, bus.source.volume);
         },
     });
 

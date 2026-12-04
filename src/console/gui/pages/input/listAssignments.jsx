@@ -3,7 +3,7 @@ import {
     createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import {
-    useBusInputId, useBusOptions, useOutputOptions, useOutputSource,
+    useBusSourceInput, useBusOptions, useOutputOptions, useOutputSource,
 } from '@magical-mixing/mixers-react';
 import { Flex, Text } from '@radix-ui/themes';
 import { useLanguage } from '../../components/language';
@@ -67,7 +67,7 @@ const useAssignmentVisible = (key, visible) => {
 
 const AssignedBusName = ({ busId, inputId }) => {
     const { textSize } = useUiSize();
-    const { has, value } = useBusInputId(busId);
+    const { has, value } = useBusSourceInput(busId);
     const visible = has && value === inputId;
 
     useAssignmentVisible(`bus-${busId}`, visible);
@@ -90,7 +90,7 @@ const AssignedOutputName = ({ outputId, inputId }) => {
     } = useOutputSource(outputId);
 
     const sourceOption = useMemo(() => options
-        .find(o => o.type === 'input' && o.externalId === inputId), [options, inputId]);
+        .find(o => o.type === 'input' && o.inputId === inputId), [options, inputId]);
 
     const visible = has && sourceOption != null && value === sourceOption.id;
 

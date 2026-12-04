@@ -16,7 +16,7 @@ const OutputRowInner = ({ outputId, inputId }) => {
     } = useOutputSource(outputId);
 
     const sourceOption = useMemo(() => options
-        .find(o => o.type === 'input' && o.externalId === inputId), [options, inputId]);
+        .find(o => o.type === 'input' && o.inputId === inputId), [options, inputId]);
 
     const assigned = useMemo(() => {
         if (!sourceOption || value === undefined) return false;
@@ -28,7 +28,7 @@ const OutputRowInner = ({ outputId, inputId }) => {
     return (
         <LabelControlTable.Row>
             <LabelControlTable.Cell width={LABEL_WIDTH}>
-                <ViewOutput outputId={outputId} mx="0" />
+                <ViewOutput outputId={outputId} />
             </LabelControlTable.Cell>
             <LabelControlTable.Cell>
                 <Flex align="center" justify="end" width="100%" minWidth="0">

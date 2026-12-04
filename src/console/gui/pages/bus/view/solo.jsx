@@ -12,7 +12,7 @@ export default ({
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { soloOne } = useBusOptions();
-    const { has, value, toggle } = useBusToOn(busId, soloOne.id);
+    const { has, value, toggle } = useBusToOn(busId, soloOne?.id);
 
     const color = useMemo(() => (value ? 'yellow' : 'gray'), [value]);
 

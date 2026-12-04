@@ -34,7 +34,6 @@ const nodePlatform = {
 };
 
 
-// Main
 const main = async () => {
     const ip = process.argv.length > 2 ? process.argv[2] : MANUAL_CONNECT_TEST_TARGET.ip;
     const port = process.argv.length > 3

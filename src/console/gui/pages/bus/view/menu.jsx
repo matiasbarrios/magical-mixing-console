@@ -9,31 +9,27 @@ import { BusIconNameLabeled } from './name';
 import { DropdownMenuSubContent } from './../../../components/base/dropdownMenuContent';
 
 
-const BUS_MENU_TYPE_LABELS = {
-    secondary: 'Aux',
-    monitor: 'Monitor',
-    main: 'Main',
-    effect: 'Effects',
-    channel: 'Channels',
-    line: 'Lines',
-};
-
 const BUS_MENU_ALWAYS_DIRECT_TYPES = ['monitor', 'main'];
 
 const BUS_MENU_QUICK_ACCESS_TYPES = ['secondary'];
 
-const buildBusMenuSections = (buses, { quickAccess = false } = {}) => {
-    const byType = type => buses.filter(bus => bus.type === type);
-    const direct = new Set([
-        ...BUS_MENU_ALWAYS_DIRECT_TYPES,
-        ...(quickAccess ? BUS_MENU_QUICK_ACCESS_TYPES : []),
-    ]);
+const BUS_MENU_QUICK_ACCESS_MAX = 6;
 
-    return BUS_TYPE_ORDER.map(type => ({
-        kind: direct.has(type) ? 'group' : 'sub',
-        label: BUS_MENU_TYPE_LABELS[type],
-        buses: byType(type),
-    })).filter(section => section.buses.length > 0);
+const buildBusMenuSections = (buses, plural, { quickAccess = false } = {}) => {
+    const byType = type => buses.filter(bus => bus.type === type);
+    const isDirect = (type, count) => BUS_MENU_ALWAYS_DIRECT_TYPES.includes(type)
+        || (quickAccess
+            && BUS_MENU_QUICK_ACCESS_TYPES.includes(type)
+            && count <= BUS_MENU_QUICK_ACCESS_MAX);
+
+    return BUS_TYPE_ORDER.map((type) => {
+        const ofType = byType(type);
+        return {
+            kind: isDirect(type, ofType.length) ? 'group' : 'sub',
+            label: plural(type),
+            buses: ofType,
+        };
+    }).filter(section => section.buses.length > 0);
 };
 
 

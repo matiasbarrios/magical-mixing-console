@@ -6,6 +6,7 @@ import { useUiSize } from '../../theme';
 import { FooterProvider, useFooter } from './context';
 import Mg from './mg';
 import Solo from './solo';
+import Talkback from './talkback';
 
 
 // Constants
@@ -40,7 +41,7 @@ export { FooterProvider, useFooter };
 
 export const Footer = () => {
     const {
-        shown, soloOn, mgShown, overrideWithAction,
+        shown, soloOn, mgShown, talkbackOn, talkbackActive, overrideWithAction,
     } = useFooter();
     const footerHeight = useFooterHeight();
 
@@ -70,7 +71,7 @@ export const Footer = () => {
 
     return (
         <AnimatePresence>
-            {(shown || soloOn) && (
+            {(shown || soloOn || talkbackActive) && (
                 <motion.footer
                     style={footerStyle}
                     initial={{ opacity: 0, y: 20 }}
@@ -111,7 +112,22 @@ export const Footer = () => {
                                 ) : null}
                             </AnimatePresence>
                         </Flex>
-                        <Flex flexBasis="33.33%" flexGrow="1" />
+                        <Flex flexBasis="33.33%" flexGrow="1" height="100%" justify="end" align="center">
+                            <AnimatePresence>
+                                {talkbackOn ? (
+                                    <motion.div
+                                        key="talkback"
+                                        style={footerSlotStyle}
+                                        initial={{ opacity: 0, x: 30 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: 30 }}
+                                        transition={{ duration: 0.2 }}
+                                    >
+                                        <Talkback />
+                                    </motion.div>
+                                ) : null}
+                            </AnimatePresence>
+                        </Flex>
                     </Flex>
                 </motion.footer>
             )}

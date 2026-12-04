@@ -4,9 +4,9 @@ import SearchDetails from './searchDetails';
 
 
 // Exported
-export default () => (
+export default ({ blocked, onOpenSettings }) => (
     <Flex align="center" justify="center" gap="3">
         <Spinner />
-        <SearchDetails />
+        <SearchDetails blocked={blocked} onOpenSettings={onOpenSettings} />
     </Flex>
 );

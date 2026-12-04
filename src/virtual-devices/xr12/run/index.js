@@ -1,6 +1,6 @@
 // Requirements
 import { createVirtualDesk } from '../../helpers/deskRun.js';
-import { addressesValues } from '../../x18/run/adressesValues.js';
+import { addressesValues } from './addressesValues.js';
 
 
 const desk = createVirtualDesk({

@@ -1,6 +1,6 @@
 // Requirements
 import { useCallback, useMemo } from 'react';
-import { useBusMute, useDevice } from '@magical-mixing/mixers-react';
+import { useBusMute, useBusMutedByGroup, useDevice } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../components/language';
 import { LetterIconButton } from '../../../components/base/letterIconButton';
 
@@ -12,8 +12,11 @@ export default ({
     const { t } = useLanguage();
     const { disabled } = useDevice();
     const { has, value, toggle } = useBusMute(busId);
+    const { value: mutedByGroup } = useBusMutedByGroup(busId);
 
-    const color = useMemo(() => (value ? 'red' : 'gray'), [value]);
+    const blinking = !value && mutedByGroup;
+
+    const color = useMemo(() => (value || blinking ? 'red' : 'gray'), [value, blinking]);
 
     const onClick = useCallback(() => {
         toggle();
@@ -32,6 +35,7 @@ export default ({
             dense={dense}
             stopPropagation={stopPropagation}
             focusRoam={focusRoam}
+            className={blinking ? 'mmc-muted-by-group' : undefined}
         />
     );
 };

@@ -1,6 +1,6 @@
 # Console GUI — Guidelines
 
-Guidelines for working in `src/console/gui/`. For layer boundaries see [ARCHITECTURE.md](../reference/ARCHITECTURE.md). For mixer vocabulary see [CONCEPTS.md](../reference/CONCEPTS.md). For page shells, header, and tabs see [LAYOUT.md](./LAYOUT.md).
+Guidelines for working in `src/console/gui/`. For layer boundaries see [ARCHITECTURE.md](../reference/ARCHITECTURE.md). For mixer vocabulary see [GLOSSARY.md](../reference/GLOSSARY.md). For page shells, header, and tabs see [LAYOUT.md](./LAYOUT.md).
 
 ---
 
@@ -134,7 +134,7 @@ Copy an existing similar file before inventing structure.
 
 ## Bus send matrix (From / To)
 
-See **[CONCEPTS.md](../reference/CONCEPTS.md)** → *Signal routing: From and To* → *Active sends (“in mix”)* for domain rules (on vs level-only routes, off threshold, +/− behavior).
+See [GLOSSARY.md](../reference/GLOSSARY.md) → *Send, To and From* for the relation itself.
 
 | File | Role |
 |------|------|
@@ -164,7 +164,7 @@ See **[CONCEPTS.md](../reference/CONCEPTS.md)** → *Signal routing: From and To
 
 ## Navigation work
 
-When redesigning navigation, read [CONCEPTS.md](../reference/CONCEPTS.md) first. Full layout map: [LAYOUT.md](./LAYOUT.md). Quick pointers:
+When redesigning navigation, read [GLOSSARY.md](../reference/GLOSSARY.md) first. Full layout map: [LAYOUT.md](./LAYOUT.md). Quick pointers:
 
 - Routes: `routes/index.jsx`
 - App shell: `components/layout/index.jsx`

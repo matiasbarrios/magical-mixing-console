@@ -4,9 +4,9 @@
 
 # Magical Mixing Console
 
-**Free** and **open source** app for **Behringer X Air** and **M Air** digital mixers.
+**Free** and **open source** app for **Behringer X Air**, **Midas M Air**, **Behringer X32** and **Midas M32** digital mixers.
 
-**Download** from the [releases](https://github.com/matiasbarrios/magical-mixing-console/releases) page.
+**Download** from the [releases](https://github.com/matiasbarrios/magical-mixing-console/releases) page. New in 3.0: X32 and M32 support, see the [release notes](docs/release-notes/3.0.0.md) and the [X32 and M32 support notes](docs/release-notes/x32.md).
 
 ![Main screen](main.png)
 
@@ -14,7 +14,7 @@ If looking for a Node.js library for communicating with X Air devices only, chec
 
 This software is provided **as-is**, without warranty or support. It communicates with your mixer over the local network; no usage data is collected.
 
-**Trademarks:** Behringer, Midas, X Air, and M Air are trademarks of their respective owners. This project is not affiliated with or endorsed by Music Tribe or Behringer.
+**Trademarks:** Behringer, Midas, X Air, M Air, X32 and M32 are trademarks of their respective owners. This project is not affiliated with or endorsed by Music Tribe or Behringer.
 
 Feel free to fork it, build crazy versions, add support to other brands/models, or whatever. If distributing, use your own name/logo for avoiding clashes.
 
@@ -30,7 +30,7 @@ cd magical-mixing-console
 npm install
 ```
 
-Install a couple of Capacitor plugins:
+Install the UDP socket Capacitor plugin:
 
 ```bash
 git clone https://github.com/matiasbarrios/capacitor-udp-socket.git plugins/capacitor-udp-socket
@@ -38,27 +38,23 @@ cd plugins/capacitor-udp-socket
 npm install
 npm run build
 cd ../..
-
-git clone https://github.com/matiasbarrios/capacitor-navigation-bar.git plugins/capacitor-navigation-bar
-cd plugins/capacitor-navigation-bar
-npm install
-npm run build
-cd ../..
 ```
 
 ### Run a virtual device
 
-If you don't have a real one:
+If you don't have a real one, start a virtual X18 or X32:
 
 ```bash
 cd src/virtual-devices
-npm run x18
+npm run x18   # or: npm run x32
 cd ../..
 ```
 
+The connect page can also start one for you: X32 demo and X18 demo show up after a few seconds without finding a desk.
+
 ### Desktop version
 
-In dev mode. This needs the [tinyjs](https://tinyjs.app) CLI 0.68.0 or newer:
+In dev mode. This needs the [tinyjs](https://tinyjs.app) CLI 0.71.1 or newer:
 
 ```bash
 npm run tinyjs-dev
@@ -94,11 +90,12 @@ Full index: **[docs/README.md](docs/README.md)**
 | [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md) | Clone, plugins, npm scripts, iOS/Android dev notes |
 | [docs/development/DEBUGGING_NETWORK.md](docs/development/DEBUGGING_NETWORK.md) | Wireshark filters for OSC/UDP |
 | [docs/reference/ARCHITECTURE.md](docs/reference/ARCHITECTURE.md) | Layers and where to change code |
-| [docs/reference/CONCEPTS.md](docs/reference/CONCEPTS.md) | Mixer domain model |
+| [docs/reference/GLOSSARY.md](docs/reference/GLOSSARY.md) | Mixer domain model |
 | [docs/reference/CONNECTIVITY.md](docs/reference/CONNECTIVITY.md) | Device search, sockets, platform UDP |
 | [docs/gui/GUI.md](docs/gui/GUI.md) | GUI conventions |
 | [docs/gui/LIST_PATTERN.md](docs/gui/LIST_PATTERN.md) | List UI patterns |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests |
+| [docs/development/ADDING_A_MIXER.md](docs/development/ADDING_A_MIXER.md) | Adding a new mixer family |
 
 ## Contributing
 

@@ -11,7 +11,7 @@ export const createInitialState = () => ({
     busId: null,
     inputId: null,
     stereoLink: false,
-    outputId: null,
+    destination: null,
     who: '',
     configure: { ...DEFAULT_CONFIGURE },
     kickSidechain: { ...DEFAULT_KICK_SIDECHAIN },

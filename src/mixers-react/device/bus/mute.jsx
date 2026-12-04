@@ -1,8 +1,11 @@
 // Requirements
-import { useCallback, useContext, useMemo } from 'react';
+import {
+    useCallback, useContext, useEffect, useMemo, useState,
+} from 'react';
 import { DeviceContext } from '..';
 import { useHasGetSet } from '../../helpers/hasGetSet';
 import { useSetMany } from '../../helpers/setMany';
+import { hasGet } from '../../helpers/feature';
 
 
 // Exported
@@ -49,4 +52,32 @@ export const useBusMuteMains = () => {
     const muteMains = useSetMany(mute, mainBusIds, true);
 
     return { muteMains };
+};
+
+
+export const useBusMutedByGroup = (busId) => {
+    const { features: { bus, dca, mg } } = useContext(DeviceContext);
+
+    const [value, setValue] = useState(false);
+
+    useEffect(() => {
+        const groups = [
+            ...(dca?.options || []).map(({ id }) => ({ on: bus.dca?.on, mute: dca.mute, id })),
+            ...(mg?.options || []).map(({ id }) => ({ on: bus.mg?.on, mute: mg.mute, id })),
+        ].filter(g => g.on && g.mute);
+
+        const state = groups.map(() => ({ on: false, mute: false }));
+        const update = () => { setValue(state.some(s => s.on && s.mute)); };
+        const ignore = () => {};
+
+        const unlisten = groups.flatMap((g, i) => [
+            hasGet(g.on, [busId, g.id], ignore, (v) => { state[i].on = !!v; update(); }),
+            hasGet(g.mute, [g.id], ignore, (v) => { state[i].mute = !!v; update(); }),
+        ]);
+
+        update();
+        return () => { unlisten.forEach(u => u()); };
+    }, [bus, dca, mg, busId]);
+
+    return { value };
 };

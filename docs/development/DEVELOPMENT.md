@@ -1,26 +1,26 @@
-# Desarrollo — primer setup y día a día
+# Development — first setup and day to day
 
-Guía para clonar el repo, instalar dependencias y correr la app en cada plataforma.
+How to clone the repo, install dependencies and run the app on each platform.
 
 ---
 
-## Requisitos
+## Requirements
 
 - **Node.js 24**
 - **git**
-- **npm** (viene con Node)
+- **npm** (comes with Node)
 
-Plataforma adicional según lo que vayas a tocar:
+Extra tools depending on what you will work on:
 
-| Objetivo | Herramientas |
-|----------|----------------|
-| Desktop | CLI de tinyjs ([Desktop](#desktop)) |
-| iOS | macOS, Xcode, [CocoaPods](#ios--cocoapods) |
-| Android | Android Studio |
+| Target | Tools |
+|--------|-------|
+| Desktop | tinyjs CLI ([Desktop](#desktop)) |
+| iOS | macOS, Xcode 27 or later ([Swift Package Manager](#ios--swift-package-manager)) |
+| Android | Android Studio 2026.1.4 or later |
 
 ---
 
-## Primer clone
+## First clone
 
 ```bash
 git clone https://github.com/matiasbarrios/magical-mixing-console.git
@@ -28,9 +28,9 @@ cd magical-mixing-console
 npm install
 ```
 
-`npm install` alcanza para escritorio. El build de tinyjs no incluye Capacitor: carga `src/console/gui/platform/adapter.tinyjs.js`, y el build mobile redirige ese import a `adapter.capacitor.js`.
+`npm install` is enough for desktop. The tinyjs build does not include Capacitor: it loads `src/console/gui/platform/adapter.tinyjs.js`, and the mobile build redirects that import to `adapter.capacitor.js`.
 
-Los plugins de Capacitor **no están versionados en el repo**. Hacen falta solo para iOS y Android. Clonalos y compilalos, y después corré `npm install` en la raíz. En el `package.json` son dependencias `file:plugins/...`. Tienen que estar en `dependencies`: `cap sync` solo mira esa lista y `devDependencies`. Si quedan en `optionalDependencies`, el sync los borra del proyecto nativo y el UDP deja de funcionar. Si las carpetas no existen, `npm install` igual termina.
+The Capacitor UDP plugin **is not versioned in this repo**. It is only needed for iOS and Android. Clone it and build it, then run `npm install` at the root. In `package.json` it is a `file:plugins/...` dependency. It has to stay in `dependencies`: `cap sync` only looks at that list and `devDependencies`. If it ends up in `optionalDependencies`, the sync removes it from the native project and UDP stops working. If the folder does not exist, `npm install` still finishes.
 
 ### capacitor-udp-socket
 
@@ -42,62 +42,54 @@ npm run build
 cd ../..
 ```
 
-### capacitor-navigation-bar
+If `plugins/capacitor-udp-socket` exists but is broken, delete it and clone it again.
 
-```bash
-git clone https://github.com/matiasbarrios/capacitor-navigation-bar.git plugins/capacitor-navigation-bar
-cd plugins/capacitor-navigation-bar
-npm install
-npm run build
-cd ../..
-```
+After updating a plugin, run `npm run build` inside its folder again and, if you work on mobile, `npm run cap-dev` or `cap-make` as needed.
 
-Si `plugins/` ya existe pero está roto, borrá la carpeta del plugin y repetí el clone.
-
-Después de actualizar un plugin, volvé a `npm run build` dentro de su carpeta y, si usás mobile, `npm run cap-dev` o `cap-make` según corresponda.
+`cap sync` rewrites the Capacitor dependency in the plugin's `Package.swift` to point at `node_modules/@capacitor/ios`. In the plugin's repo that line must keep the GitHub URL: do not commit the rewritten version.
 
 ---
 
-## Scripts npm útiles
+## Useful npm scripts
 
-Desde la raíz del repo:
+From the repo root:
 
-| Comando | Uso |
+| Command | Use |
 |---------|-----|
-| `npm run tinyjs-dev` | App de escritorio en modo desarrollo |
-| `npm run cap-dev` | Bundle web + `cap sync` para mobile en desarrollo |
-| `npm run cap-make` | Bundle de producción + `cap sync` (antes de release mobile) |
-| `npm run cap-android` | Abre el proyecto en Android Studio |
-| `npm run cap-ios` | Abre el proyecto en Xcode |
-| `npm run cap-assets` | Regenera íconos/splash de Capacitor |
-| `npm run lint` | ESLint en `./src` |
-| `npm test` | Tests unitarios (Vitest) — ver [TESTING.md](../TESTING.md) |
-| `npm run test:integration` | Integración mixers + virtual X18 — ver [TESTING.md](../TESTING.md) |
+| `npm run tinyjs-dev` | Desktop app in development mode |
+| `npm run cap-dev` | Web bundle + `cap sync` for mobile development |
+| `npm run cap-make` | Production bundle + `cap sync` (before a mobile release) |
+| `npm run cap-android` | Opens the project in Android Studio |
+| `npm run cap-ios` | Opens the project in Xcode |
+| `npm run cap-assets` | Regenerates Capacitor icons and splash |
+| `npm run lint` | ESLint on `./src` |
+| `npm test` | Unit tests (Vitest) — see [TESTING.md](../TESTING.md) |
+| `npm run test:integration` | mixers integration against the virtual X18 — see [TESTING.md](../TESTING.md) |
 
-Empaquetado desktop: `build-linux` y `build-windows` arman el instalador en esa máquina (antes, `tinyjs-build`). `build-mac` arma y notariza los dos DMG en la Mac y los deja en `out/macos-arm64/` y `out/macos-x86_64/`.
+Desktop packaging: `build-linux` and `build-windows` build the installer on that machine (formerly `tinyjs-build`). `build-mac` builds and notarizes both DMGs on the Mac and leaves them in `out/macos-arm64/` and `out/macos-x86_64/`.
 
 ---
 
 ## Desktop
 
-tinyjs no hace cross-compile: cada sistema genera su propio build. El proyecto exige el CLI 0.68.0 o posterior (`minTinyjsVersion` en `tinyjs.json`).
+tinyjs does not cross-compile: each system produces its own build. The project requires CLI 0.71.1 or later (`minTinyjsVersion` in `tinyjs.json`): from there on the runtime ships `UDPSocket({ broadcast: true })`. 0.71.0 has it too, but a Windows build made with that version never opens its window.
 
-| Comando | Uso |
+| Command | Use |
 |---------|-----|
-| `npm run tinyjs-dev` | App en modo desarrollo (dev server en el puerto 3002, logs del backend en la terminal) |
-| `npm run tinyjs-build` | Build de producción en `dist/` |
+| `npm run tinyjs-dev` | App in development mode (dev server on port 3002, backend logs in the terminal) |
+| `npm run tinyjs-build` | Production build in `dist/` |
 
-### Debug
+### Debugging
 
-- **DevTools:** `F12` en la ventana de `tinyjs-dev` (siempre activas en dev).
-- **Log del backend:** sale en la terminal de `tinyjs-dev` (`console.log` del backend).
-- **Tráfico del puente página ↔ backend:** `TINYJS_DEBUG=1` traza cada mensaje (`NAVQ`, `CALL`, `RET`, `EVAL`…). En PowerShell: `$env:TINYJS_DEBUG='1'; npm run tinyjs-dev`.
-- **CDP en Windows:** `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'` antes de `tinyjs-dev` expone el WebView2 en `http://127.0.0.1:9222/json`, para inspeccionarlo desde `edge://inspect` o un script.
+- **DevTools:** `F12` in the `tinyjs-dev` window (always on in dev).
+- **Backend log:** printed in the `tinyjs-dev` terminal (the backend's `console.log`).
+- **Page ↔ backend bridge traffic:** `TINYJS_DEBUG=1` traces every message (`NAVQ`, `CALL`, `RET`, `EVAL`…). In PowerShell: `$env:TINYJS_DEBUG='1'; npm run tinyjs-dev`.
+- **CDP on Windows:** `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'` before `tinyjs-dev` exposes the WebView2 at `http://127.0.0.1:9222/json`, to inspect it from `edge://inspect` or a script.
 
-### Build en Windows
+### Building on Windows
 
-1. Instalar Node 24 y git.
-2. Instalar el CLI de tinyjs desde PowerShell y abrir una terminal nueva para que tome el `PATH`:
+1. Install Node 24 and git.
+2. Install the tinyjs CLI from PowerShell and open a new terminal so it picks up the `PATH`:
 
    ```powershell
    irm https://tinyjs.app/install.ps1 | iex
@@ -105,54 +97,54 @@ tinyjs no hace cross-compile: cada sistema genera su propio build. El proyecto e
    tinyjs --version
    ```
 
-3. Clonar el repo y correr `npm install`. Los plugins de Capacitor no hacen falta para este build.
-4. Probar primero en modo desarrollo, que muestra los logs del backend (el `.exe` final no tiene consola):
+3. Clone the repo and run `npm install`. The Capacitor plugins are not needed for this build.
+4. Try development mode first, which shows the backend logs (the final `.exe` has no console):
 
    ```powershell
    npm run tinyjs-dev
    ```
 
-   Al buscar consolas no tiene que aparecer `Winsock not available` ni `UDP broadcast not available on this platform`.
+   Searching for desks has to find the mixer. If a send fails, the log says `UDP send error` once and the socket stays on the same local port.
 
-5. Generar el build:
+5. Build:
 
    ```powershell
    npm run tinyjs-build
    .\dist\magical-mixing-console.exe
    ```
 
-   `dist/` es una carpeta portable: `magical-mixing-console.exe` y `launcher.exe` tienen que ir juntos. Para llevarla a otra PC, comprimir la carpeta entera. Necesita el runtime de WebView2, que viene con Windows 11.
+   `dist/` is a portable folder: `magical-mixing-console.exe` and `launcher.exe` must stay together. To take it to another PC, zip the whole folder. It needs the WebView2 runtime, which ships with Windows 11.
 
-6. Generar el instalador. Requiere [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 o superior, una sola vez por máquina:
+6. Build the installer. It needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later, once per machine:
 
    ```powershell
    winget install JRSoftware.InnoSetup
    npm run build-windows
    ```
 
-   Genera `dist/magical-mixing-console-<versión>-windows-x64-setup.exe`. El script está en `installer/windows/magical-mixing-console.iss`. Falla si las versiones de `package.json` y `tinyjs.json` difieren, o si falta el build. Si Inno Setup está en una ruta no estándar, definir `ISCC` con la ruta a `ISCC.exe`.
+   It produces `dist/magical-mixing-console-<version>-windows-x64-setup.exe`. The script is `installer/windows/magical-mixing-console.iss`. It fails if the versions in `package.json` and `tinyjs.json` differ, or if the build is missing. If Inno Setup is in a non-standard path, set `ISCC` to the path of `ISCC.exe`.
 
-   El instalador:
-   - Instala por usuario, sin permisos de administrador, en `%LocalAppData%\Programs\Magical Mixing Console`.
-   - Crea el acceso directo en el menú inicio (y en el escritorio, opcional), la entrada en "Agregar o quitar programas" y el desinstalador.
-   - Si falta WebView2, descarga el bootstrapper de Microsoft y lo instala para el usuario. Si no puede, avisa y ofrece abrir la página de descarga.
-   - Si encuentra la versión de Electron (`%LocalAppData%\magical-mixing-console\Update.exe`), la desinstala con Squirrel antes de copiar los archivos. Los datos de Electron en `%APPDATA%\Magical Mixing Console` no se tocan: la app los copia a su carpeta en el primer arranque.
-   - Al desinstalar borra caché y logs (`%LocalAppData%\com.magicalmixing.console`), pero no los settings ni los vaults (`%APPDATA%\com.magicalmixing.console`).
-   - Deja un log en `%TEMP%\Setup Log <fecha>.txt`.
+   The installer:
+   - Installs per user, without administrator rights, in `%LocalAppData%\Programs\Magical Mixing Console`.
+   - Creates the Start menu shortcut (and an optional desktop one), the "Add or remove programs" entry and the uninstaller.
+   - If WebView2 is missing, downloads Microsoft's bootstrapper and installs it for the user. If it cannot, it says so and offers to open the download page.
+   - If it finds the Electron version (`%LocalAppData%\magical-mixing-console\Update.exe`), uninstalls it with Squirrel before copying the files. Electron's data in `%APPDATA%\Magical Mixing Console` is left alone: the app copies it to its own folder on first launch.
+   - On uninstall, removes cache and logs (`%LocalAppData%\com.magicalmixing.console`), but not settings or vaults (`%APPDATA%\com.magicalmixing.console`).
+   - Leaves a log in `%TEMP%\Setup Log <date>.txt`.
 
-Si Windows pide permiso de red para la app, aceptarlo para redes privadas. Si la búsqueda no encuentra consolas y no hay errores en los logs, revisar el firewall.
+If Windows asks for network permission for the app, allow it for private networks. If search finds no desks and the logs show no errors, check the firewall.
 
-### Build en Linux
+### Building on Linux
 
-Sirve cualquier Debian o Ubuntu con escritorio. El build no compila nada nativo: usa los binarios precompilados de tinyjs, que piden glibc 2.35 o superior (Ubuntu 22.04, Debian 12, Mint 21 y posteriores), sin importar en qué distro se genere.
+Any Debian or Ubuntu with a desktop works. The build compiles nothing native: it uses tinyjs's prebuilt binaries, which need glibc 2.35 or later (Ubuntu 22.04, Debian 12, Mint 21 and later), whatever distro the build runs on.
 
-1. Instalar Node 24, git y el runtime de WebKitGTK:
+1. Install Node 24, git and the WebKitGTK runtime:
 
    ```bash
    sudo apt install libwebkit2gtk-4.1-0
    ```
 
-2. Instalar el CLI de tinyjs y abrir una terminal nueva:
+2. Install the tinyjs CLI and open a new terminal:
 
    ```bash
    curl -fsSL https://tinyjs.app/install | sh
@@ -160,83 +152,79 @@ Sirve cualquier Debian o Ubuntu con escritorio. El build no compila nada nativo:
    tinyjs --version
    ```
 
-3. Clonar el repo y correr `npm install`. Los plugins de Capacitor no hacen falta para este build.
-4. Probar en modo desarrollo (`npm run tinyjs-dev`). La búsqueda de consolas usa el mismo socket que en mac.
-5. Generar el build y el `.deb`:
+3. Clone the repo and run `npm install`. The Capacitor plugins are not needed for this build.
+4. Try development mode (`npm run tinyjs-dev`). Desk search uses the same socket as on the Mac.
+5. Build the app and the `.deb`:
 
    ```bash
    npm run tinyjs-build
    ./dist/magical-mixing-console
    npm run build-linux
-   sudo apt install ./dist/magical-mixing-console-<versión>-linux-amd64.deb
+   sudo apt install ./dist/magical-mixing-console-<version>-linux-amd64.deb
    ```
 
-   `dist/` es una carpeta portable: `magical-mixing-console`, `launcher` e `icon.png`. El `.deb` lo arma `installer/linux/build.js` con `dpkg-deb`:
-   - Mismo nombre de paquete que el `.deb` de Electron (`magical-mixing-console`): instalarlo reemplaza esa versión y borra sus archivos. Los datos de Electron (`~/.config/Magical Mixing Console`) se migran en el primer arranque.
-   - Instala en `/usr/lib/magical-mixing-console/`, con `magical-mixing-console` en el `PATH`, la entrada en el menú de aplicaciones y el ícono.
-   - Declara las librerías que usan los binarios de tinyjs (WebKitGTK 4.1, GTK 3, AppIndicator, PipeWire, libXtst, libffi); `apt` las instala si faltan.
-   - En el primer arranque la app escribe su propio `~/.local/share/applications/com.magicalmixing.console.desktop`. Tiene el mismo nombre que el del paquete, así que lo tapa y no aparece dos veces en el menú. Al desinstalar con `apt` ese archivo queda, porque es del usuario.
+   `dist/` is a portable folder: `magical-mixing-console`, `launcher` and `icon.png`. The `.deb` is built by `installer/linux/build.js` with `dpkg-deb`:
+   - Same package name as the Electron `.deb` (`magical-mixing-console`): installing it replaces that version and removes its files. Electron's data (`~/.config/Magical Mixing Console`) is migrated on first launch.
+   - Installs into `/usr/lib/magical-mixing-console/`, with `magical-mixing-console` on the `PATH`, the applications menu entry and the icon.
+   - Declares the libraries tinyjs's binaries use (WebKitGTK 4.1, GTK 3, AppIndicator, PipeWire, libXtst, libffi); `apt` installs any that are missing.
+   - On first launch the app writes its own `~/.local/share/applications/com.magicalmixing.console.desktop`. It has the same name as the package's, so it shadows it and the app does not show up twice in the menu. Uninstalling with `apt` leaves that file, because it belongs to the user.
 
 ---
 
-## Capas del código
+## Code layers
 
-No importes GUI desde `mixers`. Resumen de carpetas:
+Do not import the GUI from `mixers`. Folder summary:
 
-| Capa | Ruta |
-|------|------|
+| Layer | Path |
+|-------|------|
 | UI | `src/console/gui/` |
-| tinyjs / Capacitor (plataforma) | `src/console/tinyjs/`, `src/console/capacitor/` |
-| Hooks React | `src/mixers-react/` |
-| Drivers OSC | `src/mixers/` |
-| Mixer virtual (dev) | `src/virtual-devices/` |
+| tinyjs / Capacitor (platform) | `src/console/tinyjs/`, `src/console/capacitor/` |
+| React hooks | `src/mixers-react/` |
+| OSC drivers | `src/mixers/` |
+| Virtual mixers (dev) | `src/virtual-devices/` |
 
-Detalle: [ARCHITECTURE.md](../reference/ARCHITECTURE.md), términos de dominio: [CONCEPTS.md](../reference/CONCEPTS.md).
+Details: [ARCHITECTURE.md](../reference/ARCHITECTURE.md); domain terms: [GLOSSARY.md](../reference/GLOSSARY.md).
 
-### Paquetes npm (workspaces)
+### npm packages (workspaces)
 
-El root declara `"workspaces": ["src/*"]`. Estos directorios **son** los paquetes npm que importa la app:
+The root declares `"workspaces": ["src/*"]`. These folders **are** the npm packages the app imports:
 
-| Carpeta | Nombre npm | Rol |
-|---------|------------|-----|
-| `src/mixers/` | `@magical-mixing/mixers` | Drivers OSC, búsqueda de mesas, protocolo |
-| `src/mixers-react/` | `@magical-mixing/mixers-react` | Hooks React sobre mixers |
+| Folder | npm name | Role |
+|--------|----------|------|
+| `src/mixers/` | `@magical-mixing/mixers` | OSC drivers, desk search, protocol |
+| `src/mixers-react/` | `@magical-mixing/mixers-react` | React hooks over mixers |
 | `src/console/` | `@magical-mixing/console` | App (GUI + tinyjs/capacitor) |
-| `src/virtual-devices/` | `@magical-mixing/virtual-devices` | X18 simulado para dev |
+| `src/virtual-devices/` | `@magical-mixing/virtual-devices` | Simulated X18, XR12 and X32 for development |
 
-Tras `npm install`, `node_modules/@magical-mixing/mixers` es un **symlink** a `src/mixers` (no una copia del registry). **Si editás `src/mixers/`, la app usa esos cambios al instante** sin `npm update`.
+After `npm install`, `node_modules/@magical-mixing/mixers` is a **symlink** to `src/mixers` (not a copy from the registry). **If you edit `src/mixers/`, the app uses the changes right away**, without `npm update`.
 
-La app importa `@magical-mixing/mixers` / `mixers-react` en el código; no importa rutas `src/mixers/...` directamente.
+The app imports `@magical-mixing/mixers` / `mixers-react` in code; it does not import `src/mixers/...` paths directly.
 
-La versión en `src/mixers/package.json` (`1.0.0` hoy) es la del **paquete npm**, distinta de la app (`2.0.0` en el root).
+The version in `src/mixers/package.json` (`1.0.0` today) is the **npm package's**, separate from the app's version in the root `package.json`.
 
-### Tres “salidas” distintas (no se actualizan solas)
+### Three separate outputs (none updates the others)
 
-| Dónde | Qué es | Cómo se actualiza |
-|-------|--------|-------------------|
-| **Este monorepo** | `magical-mixing-console` → carpeta `src/mixers/` | `git push` del repo de la consola |
-| **GitHub público** | [matiasbarrios/magical-mixers](https://github.com/matiasbarrios/magical-mixers) | `git push` a **ese** repo |
-| **npm** | `@magical-mixing/mixers` (scoped, desde `src/mixers/package.json`) | `npm publish` en `src/mixers` |
+| Where | What it is | How it is updated |
+|-------|------------|-------------------|
+| **This monorepo** | `magical-mixing-console` → folder `src/mixers/` | `git push` of the console repo |
+| **Public GitHub** | [matiasbarrios/magical-mixers](https://github.com/matiasbarrios/magical-mixers) | `git push` to **that** repo |
+| **npm** | `@magical-mixing/mixers` (scoped, from `src/mixers/package.json`) | `npm publish` in `src/mixers` |
 
-Si editás mixers acá y solo pusheás la consola, **GitHub magical-mixers y npm quedan viejos**. Por eso no ves tus últimos cambios en [github.com/matiasbarrios/magical-mixers](https://github.com/matiasbarrios/magical-mixers).
+If you edit mixers here and only push the console, **GitHub magical-mixers and npm stay behind**. That is why your latest changes do not show up in [github.com/matiasbarrios/magical-mixers](https://github.com/matiasbarrios/magical-mixers).
 
-El repo público en GitHub tiene **otra historia y otro layout** (código bajo `src/`, ejemplos con `core/`, paquete documentado como `magical-mixers`). En el monorepo el código vive en la raíz de `src/mixers/` (`drivers/`, `devices/`, …) y el paquete se llama `@magical-mixing/mixers`. Son la misma librería en evolución, pero **no están enlazados por git**.
+The public GitHub repo has **a different history and layout** (code under `src/`, examples with `core/`, package documented as `magical-mixers`). In the monorepo the code lives at the root of `src/mixers/` (`drivers/`, `devices/`, …) and the package is called `@magical-mixing/mixers`. They are the same library evolving, but **they are not linked through git**.
 
 ---
 
-## iOS — CocoaPods
+## iOS — Swift Package Manager
 
-Antes de trabajar con iOS (o si `pod install` falla en `ios/`):
+The iOS project uses Swift Package Manager, not CocoaPods. `cap sync` generates `ios/App/CapApp-SPM/Package.swift` with Capacitor and the plugins. Xcode resolves the packages when it opens the project.
 
-```bash
-brew install cocoapods
-```
+After `npm run cap-dev` or `cap-make`, open Xcode with `npm run cap-ios`. The first build takes longer because it compiles Capacitor from source.
 
-Luego, tras `npm run cap-dev` o `cap-make`, abrí Xcode con `npm run cap-ios`.
+### Distribution fails (Archive → App Store)
 
-### Fallo al distribuir (Archive → App Store)
-
-Si la subida falla de forma rara, probá quitar un `rsync` de Homebrew que pisa el de Xcode:
+If the upload fails in odd ways, try removing a Homebrew `rsync` that shadows Xcode's:
 
 ```bash
 brew uninstall rsync
@@ -244,9 +232,9 @@ brew uninstall rsync
 
 ---
 
-## Android — logs en Android Studio
+## Android — logs in Android Studio
 
-Filtro útil en Logcat:
+A useful Logcat filter:
 
 ```
 package:mine level:info
@@ -254,18 +242,20 @@ package:mine level:info
 
 ---
 
-## Depuración de red (OSC / UDP)
+## Network debugging (OSC / UDP)
 
-Filtros de Wireshark para el lab y tráfico X Air: [DEBUGGING_NETWORK.md](./DEBUGGING_NETWORK.md). Arquitectura de sockets: [CONNECTIVITY.md](../reference/CONNECTIVITY.md).
+Wireshark filters for the lab and X Air traffic: [DEBUGGING_NETWORK.md](./DEBUGGING_NETWORK.md). Socket architecture: [CONNECTIVITY.md](../reference/CONNECTIVITY.md).
 
 ---
 
-## Documentación relacionada
+## Related docs
 
-| Doc | Contenido |
-|-----|-----------|
+| Doc | Content |
+|-----|---------|
 | [DEBUGGING_NETWORK.md](./DEBUGGING_NETWORK.md) | Wireshark |
-| [HOTKEYS.md](./HOTKEYS.md) | Atajos de teclado configurables (guía para implementar) |
-| [GUI.md](../gui/GUI.md) | Convenciones de UI |
+| [HOTKEYS.md](./HOTKEYS.md) | Configurable keyboard shortcuts (implementation guide) |
+| [LOADING_AND_RESUME.md](./LOADING_AND_RESUME.md) | Coming back from the background without reloading, what clears the screen, why there is no loading toast |
+| [ADDING_A_MIXER.md](./ADDING_A_MIXER.md) | Adding support for a new mixer family |
+| [GUI.md](../gui/GUI.md) | UI conventions |
 | [LAYOUT.md](../gui/LAYOUT.md) | Shells, header trail, entity views (tabs, layout modes) |
-| [LIST_PATTERN.md](../gui/LIST_PATTERN.md) | Patrones de listas en la GUI |
+| [LIST_PATTERN.md](../gui/LIST_PATTERN.md) | List patterns in the GUI |

@@ -195,7 +195,7 @@ export const useChanges = () => {
         try {
             await waitForPendingHasDo();
             if (f.sendQueueDrained) await f.sendQueueDrained();
-            if (f.cacheRefetch) f.cacheRefetch({ purgeFrozen: true });
+            if (f.cacheRefetch) f.cacheRefetch();
         } finally {
             setAwaitingDesk(false);
             setBatchTotal(0);

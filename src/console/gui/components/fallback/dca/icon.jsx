@@ -1,5 +1,5 @@
 // Requirements
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import { useDcaIcon, useDcaIconResetAll } from '@magical-mixing/mixers-react';
 import {
     useFallbackIcons, useFallbackIcon, FallbackIcon, iconOptions,
@@ -7,35 +7,41 @@ import {
 import { FallbackContext } from '../context';
 
 
-// Internal
-const FallbackIconUse = ({ dcaId, children }) => {
-    const {
-        has, value, set, options,
-    } = useFallbackIcon('dca', dcaId);
-    return children({
-        has, value, set, options,
-    });
-};
-
-
-const DeviceIconUse = ({ dcaId, children }) => {
-    const { has, value, set } = useDcaIcon(dcaId);
-    if (!has) return <FallbackIconUse dcaId={dcaId}>{children}</FallbackIconUse>;
-    return children({
-        has, value, set, options: iconOptions,
-    });
-};
-
-
+// Exported
 export const useFallbackDcaIcon = (dcaId) => {
     const { dcaOptions } = useContext(FallbackContext);
-    const deviceIcon = useDcaIcon(dcaId);
-    const fallbackIcon = useFallbackIcon('dca', dcaId);
+    const {
+        has, value: deviceValue, set: deviceSet, options: deviceOptions,
+    } = useDcaIcon(dcaId);
+    const fallback = useFallbackIcon('dca', dcaId);
 
-    const isVirtual = dcaOptions?.find(o => o.id === dcaId);
-    if (isVirtual) return fallbackIcon;
-    if (deviceIcon.has) return { ...deviceIcon, options: iconOptions };
-    return fallbackIcon;
+    const noneId = useMemo(() => deviceOptions.find(o => o.name === 'none')?.id,
+        [deviceOptions]);
+    const isVirtual = !!dcaOptions?.find(o => o.id === dcaId);
+
+    // A picture the console has replaces the local one. While the console is on the
+    // empty picture, the local one shows, including pictures the console does not have.
+    // A DCA the console does not have keeps its picture entirely in the app.
+    const value = useMemo(() => {
+        if (isVirtual || !has || noneId === undefined
+            || deviceValue === undefined || deviceValue === noneId) {
+            return fallback.value;
+        }
+        return deviceOptions[deviceValue]?.name || fallback.value;
+    }, [isVirtual, has, deviceValue, deviceOptions, noneId, fallback.value]);
+
+    const set = useCallback((id) => {
+        fallback.set(id);
+        if (isVirtual || !has || noneId === undefined) return;
+        const found = deviceOptions.find(o => o.name === id);
+        deviceSet(found ? found.id : noneId);
+    }, [isVirtual, has, noneId, deviceOptions, deviceSet, fallback]);
+
+    if (isVirtual || !has) return fallback;
+
+    return {
+        has: true, value, set, options: iconOptions,
+    };
 };
 
 
@@ -54,10 +60,8 @@ export const useFallbackDcaIcons = () => {
 
 
 export const FallbackDcaIconUse = ({ dcaId, children }) => {
-    const { dcaOptions } = useContext(FallbackContext);
-    if (!dcaOptions
-        .find(o => o.id === dcaId)) return <DeviceIconUse dcaId={dcaId}>{children}</DeviceIconUse>;
-    return <FallbackIconUse dcaId={dcaId}>{children}</FallbackIconUse>;
+    const bridged = useFallbackDcaIcon(dcaId);
+    return children(bridged);
 };
 
 
