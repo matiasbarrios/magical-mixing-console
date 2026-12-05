@@ -26,6 +26,9 @@ const SCENE_NINETY_NINE = 99;
 const TALKBACK = 0;
 const EFFECTS = 1;
 const CONFIGURATION = 4;
+const PREAMP = 5;
+const OUTPUT_PATCH = 6;
+const ROUTING = 7;
 
 const asked = (feature, ...ids) => {
     let answer = null;
@@ -110,28 +113,46 @@ describe('x32 scene scope', () => {
         expect(s.scope.on.read(SCENE_SEVEN, TALKBACK)).toBe(true);
         expect(s.scope.on.read(SCENE_SEVEN, CONFIGURATION)).toBe(true);
 
-        // Bit zero set means talkback is safe, so the scene leaves it alone
-        values['/-show/showfile/scene/007/safes'] = 1;
+        values['/-show/showfile/scene/007/safes'] = 0b10;
         expect(s.scope.on.read(SCENE_SEVEN, TALKBACK)).toBe(false);
         expect(s.scope.on.read(SCENE_SEVEN, EFFECTS)).toBe(true);
+    });
 
-        values['/-show/showfile/scene/007/safes'] = 0b10010;
-        expect(s.scope.on.read(SCENE_SEVEN, EFFECTS)).toBe(false);
-        expect(s.scope.on.read(SCENE_SEVEN, CONFIGURATION)).toBe(false);
-        expect(s.scope.on.read(SCENE_SEVEN, TALKBACK)).toBe(true);
+    // The desk's own /showdump answers in the protocol documentation
+    it('reads the safes the desk reports, from bit 1', () => {
+        const outOfScope = () => s.scope.options(SCENE_SEVEN)
+            .filter(o => s.scope.on.read(SCENE_SEVEN, o.id) === false)
+            .map(o => o.id);
+
+        values['/-show/showfile/scene/007/safes'] = 0b111111110;
+        expect(outOfScope()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+        values['/-show/showfile/scene/007/safes'] = 0b000000010;
+        expect(outOfScope()).toEqual([TALKBACK]);
+
+        values['/-show/showfile/scene/007/safes'] = 0b110000000;
+        expect(outOfScope()).toEqual([OUTPUT_PATCH, ROUTING]);
+
+        // Bit 0 is not a safe
+        values['/-show/showfile/scene/007/safes'] = 0b1;
+        expect(outOfScope()).toEqual([]);
     });
 
     // Writing one area means writing the whole map back
     it('keeps the other areas when one is switched', () => {
-        values['/-show/showfile/scene/007/safes'] = 0b10010;
+        values['/-show/showfile/scene/007/safes'] = 0b100100;
 
         // Taking talkback out of scope sets its safe
         s.scope.on.set(SCENE_SEVEN, TALKBACK, false);
-        expect(sent[0]).toEqual(['/-show/showfile/scene/007/safes', 0b10011]);
+        expect(sent[0]).toEqual(['/-show/showfile/scene/007/safes', 0b100110]);
 
         sent.length = 0;
         // Putting effects back in scope clears its safe
         s.scope.on.set(SCENE_SEVEN, EFFECTS, true);
-        expect(sent[0]).toEqual(['/-show/showfile/scene/007/safes', 0b10000]);
+        expect(sent[0]).toEqual(['/-show/showfile/scene/007/safes', 0b100000]);
+
+        sent.length = 0;
+        s.scope.on.set(SCENE_SEVEN, PREAMP, false);
+        expect(sent[0]).toEqual(['/-show/showfile/scene/007/safes', 0b1100100]);
     });
 });

@@ -479,7 +479,7 @@ const main = async () => {
             setTimeout(() => unlisten?.(), 0);
         });
     });
-    const talkbackSafe = (Number(safesWire?.args?.[0]) & 1) === 1;
+    const talkbackSafe = (Number(safesWire?.args?.[0]) & 2) === 2;
     check('a safe reads as out of scope', inScope === !talkbackSafe,
         `safes=${safesWire?.args?.[0]} talkback in scope=${inScope}`);
 
