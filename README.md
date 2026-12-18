@@ -8,7 +8,7 @@
 
 **Download** from the [releases](https://github.com/matiasbarrios/magical-mixing-console/releases) page. New in 3.1: fine mode on level sliders and a choice of what Copy to copies, see the [release notes](docs/release-notes/3.1.0.md). X32 and M32 support came in 3.0, see the [X32 and M32 support notes](docs/release-notes/x32.md).
 
-![Main screen](main.png)
+<img src="main.webp" width="390" alt="Main screen">
 
 If looking for a Node.js library for communicating with X Air devices only, check out [magical-mixers](https://github.com/matiasbarrios/magical-mixers).
 
