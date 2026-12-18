@@ -14,6 +14,7 @@ const s = snippet({
         if (!address) return;
         sent.push([address, translate ? translate(value) : value]);
     },
+    setLocal: (address, value) => { values[address] = value; },
     send: (address, ...args) => { commands.push([address, ...args]); },
 });
 
@@ -32,6 +33,17 @@ describe('x32 snippets', () => {
     it('carries a hundred slots like the scenes do', () => {
         expect(s.options).toHaveLength(100);
         expect(s.options[0]).toEqual({ id: 0, number: '0' });
+    });
+
+    it('holds what a save, a rename and a delete leave in the slot', () => {
+        s.save(SNIPPET_THREE, 'Solo up');
+        expect(s.active.read(SNIPPET_THREE)).toBe(true);
+        expect(s.name.read(SNIPPET_THREE)).toBe('Solo up');
+        s.name.set(SNIPPET_THREE, 'Solo down');
+        expect(s.name.read(SNIPPET_THREE)).toBe('Solo down');
+        s.erase(SNIPPET_THREE);
+        expect(s.active.read(SNIPPET_THREE)).toBe(false);
+        expect(values[`${SLOT}/name`]).toBe('');
     });
 
     it('saves, renames, deletes and goes', () => {

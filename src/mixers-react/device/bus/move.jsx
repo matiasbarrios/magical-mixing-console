@@ -1,13 +1,15 @@
 // Requirements
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import { DeviceContext } from '..';
 import { hasCall } from '../../helpers/feature';
+import { useHas } from '../../helpers/has';
+import { useOptions } from '../../helpers/options';
 import { pathGet, pathHas } from '../../helpers/path';
 import { useChanges } from '../../helpers/changes';
 import { scheduleBusChannelMovePaths } from '../scene/capturePaths';
 import { busReset } from './reset';
 import {
-    busMoveChanges, receptionMoveChanges, receptionPaths, sidechainFollowChanges,
+    BUS_COPY_PARTS, busCopyPart, busMoveChanges, receptionMoveChanges, receptionPaths, sidechainFollowChanges,
     sidechainFollowPaths, sidechainSourceId,
 } from './movePaths';
 
@@ -271,11 +273,11 @@ const channelPreampChanges = async (features, busIdFrom, busIdTo, keepSource) =>
 
 
 const secondaryExtraChanges = async (
-    features, bus, busIdFrom, busIdTo, sidechainIds, keepSource
+    features, bus, busIdFrom, busIdTo, sidechainIds, keepSource, withReceptions
 ) => {
     const skip = new Set([busIdFrom, busIdTo]);
     const captured = await captureFeaturePaths(features, ({ enqueuePath }) => {
-        receptionPaths(bus.options, busIdFrom, skip).forEach(enqueuePath);
+        if (withReceptions) receptionPaths(bus.options, busIdFrom, skip).forEach(enqueuePath);
         if (!keepSource) sidechainFollowPaths(bus.options, skip).forEach(enqueuePath);
     });
     if (!captured.ok) return { error: BUS_MOVE_CAPTURE_FAILED };
@@ -291,7 +293,7 @@ const secondaryExtraChanges = async (
 
 
 const transferBus = async (
-    features, runScheduled, busIdFrom, busIdTo, keepSource
+    features, runScheduled, busIdFrom, busIdTo, keepSource, parts = null
 ) => {
     const {
         bus, input, dca, mg,
@@ -311,22 +313,29 @@ const transferBus = async (
     if (toLink.error) return fail(toLink.error);
     if (fromLink.linked || toLink.linked) return fail(BUS_MOVE_STEREO_LINK);
 
+    const wants = part => !parts || parts.includes(part);
+
     const captured = await captureFeaturePaths(features, (ctx) => {
-        scheduleBusChannelMovePaths(ctx, bus, busIdFrom);
+        scheduleBusChannelMovePaths({
+            ...ctx,
+            enqueuePath: (path) => {
+                if (wants(busCopyPart(path))) ctx.enqueuePath(path);
+            },
+        }, bus, busIdFrom);
     });
-    if (!captured.ok || !captured.values.length) return fail(BUS_MOVE_CAPTURE_FAILED);
+    if (!captured.ok) return fail(BUS_MOVE_CAPTURE_FAILED);
 
     const sidechainIds = {
         from: sidechainSourceId(from),
         to: sidechainSourceId(to),
     };
     let extra = { changes: [] };
-    if (from.type === 'channel') {
+    if (from.type === 'channel' && wants('preamp')) {
         extra = await channelPreampChanges(features, busIdFrom, busIdTo, keepSource);
     }
     if (from.type === 'secondary') {
         extra = await secondaryExtraChanges(
-            features, bus, busIdFrom, busIdTo, sidechainIds, keepSource
+            features, bus, busIdFrom, busIdTo, sidechainIds, keepSource, wants('sends')
         );
     }
     if (extra.error) return fail(extra.error);
@@ -368,6 +377,7 @@ const transferBus = async (
 
 // Exported
 export {
+    BUS_COPY_PARTS,
     BUS_MOVE_NOT_CHANNEL,
     BUS_MOVE_STEREO_LINK,
     BUS_MOVE_CAPTURE_FAILED,
@@ -385,11 +395,38 @@ export const useBusMove = (busIdFrom) => {
         )
     ), [features, runScheduled, busIdFrom]);
 
-    const copy = useCallback(busIdTo => (
+    const copy = useCallback((busIdTo, parts = BUS_COPY_PARTS) => (
         transferBus(
-            features, runScheduled, busIdFrom, busIdTo, true
+            features, runScheduled, busIdFrom, busIdTo, true, parts
         )
     ), [features, runScheduled, busIdFrom]);
 
     return { move, copy };
+};
+
+
+export const useBusCopyParts = (busId) => {
+    const { features: { bus } } = useContext(DeviceContext);
+    const hasEqualizer = useHas(bus.equalizer, busId);
+    const hasCompressor = useHas(bus.compressor, busId);
+    const hasGate = useHas(bus.gate, busId);
+    const hasSource = useHas(bus.source, busId);
+    const hasDca = useHas(bus.dca, busId);
+    const hasMg = useHas(bus.mg, busId);
+    const hasAutomix = useHas(bus.automix, busId);
+    const sends = useOptions(bus.to, busId);
+    const type = useMemo(() => busOption(bus, busId)?.type, [bus, busId]);
+
+    return useMemo(() => {
+        const has = {
+            equalizer: hasEqualizer === true,
+            compressor: hasCompressor === true,
+            gate: hasGate === true,
+            preamp: type === 'channel' && hasSource === true,
+            sends: !!sends?.length,
+            basics: true,
+            groups: hasDca === true || hasMg === true || hasAutomix === true,
+        };
+        return BUS_COPY_PARTS.filter(part => has[part]);
+    }, [hasEqualizer, hasCompressor, hasGate, hasSource, sends, type, hasDca, hasMg, hasAutomix]);
 };

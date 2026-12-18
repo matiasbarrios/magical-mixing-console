@@ -13,6 +13,7 @@ import { isKeyboardStepKey, useKeyboardHoldAcceleration } from '../../helpers/ke
 import { mmcFocusVisibleShadow, useKeyboardFocus } from '../../helpers/useKeyboardFocus';
 import { useLanguage } from '../language';
 import { useUiSize } from '../theme';
+import { useResizeObserver } from './resize';
 
 
 // Constants
@@ -73,11 +74,19 @@ const trackStyle = {
     borderRadius: '9999px',
 };
 
+// Pill length as a multiple of its width; the lower bound still fits the "Fine" label.
+const thumbLengthFactorMinimum = 1.5;
+const thumbLengthFactorMaximum = 2;
+
+const thumbLengthShareOfSlider = 0.25;
+
+const fineDragFactor = 0.1;
+
+// Share of the thumb's length a tap may wander before it counts as a drag.
+const tapSlopShare = { mouse: 0.125, touch: 0.25 };
+
 const thumbStyle = {
     display: 'block',
-    width: '20px',
-    height: '20px',
-    borderRadius: '10px',
 };
 
 const meterRootStyle = {
@@ -117,6 +126,7 @@ const displayedValueStyle = {
 const meterValuesTextStyle = {
     position: 'absolute',
     zIndex: 1,
+    pointerEvents: 'none',
     display: 'flex',
     flexDirection: 'column',
 };
@@ -124,6 +134,7 @@ const meterValuesTextStyle = {
 const meterValueRowStyle = {
     position: 'absolute',
     zIndex: 1,
+    pointerEvents: 'none',
     display: 'flex',
     alignItems: 'center',
     lineHeight: 1,
@@ -563,6 +574,7 @@ export const MeterSlider = ({
     label,
     trackStart,
     focusRoam = 'slider',
+    fineMode = true,
 }) => {
     const { t } = useLanguage();
     const { disabled: deviceDisabled } = useDevice();
@@ -705,8 +717,12 @@ export const MeterSlider = ({
     const isInteractive = useMemo(() => !readOnly && !disabled && !deviceDisabled,
         [readOnly, disabled, deviceDisabled]);
 
+    const lastPointerTypeRef = useRef(null);
+
+    // Android fires contextmenu on a long press; only a right click opens the dialog.
     const onSliderContextMenu = useCallback((e) => {
         if (!isInteractive || !onDisplayedValueClicked) return;
+        if ((e.pointerType || lastPointerTypeRef.current) === 'touch') return;
         const valueEl = displayedValueRef.current;
         if (!valueEl) return;
         const rect = valueEl.getBoundingClientRect();
@@ -726,14 +742,81 @@ export const MeterSlider = ({
         return isInteractive && (isMobile || coarsePointer || hasTouchScreen);
     }, [isInteractive]);
 
+    const [fine, setFine] = useState(false);
+    const thumbGestureRef = useRef(null);
+
+    // Thumb drags are relative to where the finger lands, so the cap never jumps under it.
+    // preventDefault skips Radix's own handler (composeEventHandlers).
     const onRootPointerDown = useCallback((e) => {
-        if (!passThroughTrackTouches) return;
-        const { target } = e;
-        const onThumb = target?.closest?.('.mmc-meter-slider__thumb');
-        if (!onThumb) {
-            e.preventDefault();
+        lastPointerTypeRef.current = e.pointerType;
+        const thumb = e.target?.closest?.('.mmc-meter-slider__thumb');
+        if (!thumb) {
+            if (passThroughTrackTouches) e.preventDefault();
+            return;
         }
-    }, [passThroughTrackTouches]);
+        if (!fineMode) return;
+        if (e.button !== 0 || sliderDecimal === undefined) return;
+        e.preventDefault();
+        thumb.setPointerCapture(e.pointerId);
+        thumb.focus({ preventScroll: true });
+        const rootRect = e.currentTarget.getBoundingClientRect();
+        const thumbRect = thumb.getBoundingClientRect();
+        const thumbLengthPx = isVertical ? thumbRect.height : thumbRect.width;
+        const slopShare = e.pointerType === 'mouse' ? tapSlopShare.mouse : tapSlopShare.touch;
+        thumbGestureRef.current = {
+            pointerId: e.pointerId,
+            thumb,
+            startX: e.clientX,
+            startY: e.clientY,
+            startDecimal: sliderDecimal,
+            travelPx: isVertical
+                ? rootRect.height - thumbRect.height
+                : rootRect.width - thumbRect.width,
+            slopPx: thumbLengthPx * slopShare,
+            moved: false,
+        };
+    }, [passThroughTrackTouches, sliderDecimal, isVertical, fineMode]);
+
+    const onRootPointerMove = useCallback((e) => {
+        const gesture = thumbGestureRef.current;
+        if (!gesture || gesture.pointerId !== e.pointerId) return;
+        e.preventDefault();
+        if (!gesture.moved) {
+            if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) < gesture.slopPx) return;
+            gesture.moved = true;
+            gesture.startX = e.clientX;
+            gesture.startY = e.clientY;
+            return;
+        }
+        const dx = e.clientX - gesture.startX;
+        const dy = e.clientY - gesture.startY;
+        if (gesture.travelPx <= 0) return;
+        let deltaPx;
+        if (isVertical) deltaPx = -dy;
+        else deltaPx = dir === 'rtl' ? -dx : dx;
+        const factor = fine ? fineDragFactor : 1;
+        const decimal = clamp(gesture.startDecimal + (deltaPx / gesture.travelPx) * factor, 0, 1);
+        gesture.changed = true;
+        onValueChangeFinal([decimal]);
+    }, [isVertical, dir, fine, onValueChangeFinal]);
+
+    const endThumbGesture = useCallback((e, cancelled) => {
+        const gesture = thumbGestureRef.current;
+        if (!gesture || gesture.pointerId !== e.pointerId) return;
+        e.preventDefault();
+        thumbGestureRef.current = null;
+        if (gesture.thumb.hasPointerCapture(e.pointerId)) {
+            gesture.thumb.releasePointerCapture(e.pointerId);
+        }
+        if (gesture.changed) {
+            onValueCommit();
+        } else if (!gesture.moved && !cancelled) {
+            setFine(f => !f);
+        }
+    }, [onValueCommit]);
+
+    const onRootPointerUp = useCallback(e => endThumbGesture(e, false), [endThumbGesture]);
+    const onRootPointerCancel = useCallback(e => endThumbGesture(e, true), [endThumbGesture]);
 
     const onThumbKeyDown = useCallback((event) => {
         if (isDisabled || value === undefined) return;
@@ -923,21 +1006,55 @@ export const MeterSlider = ({
         }),
     }), [isVertical, meterSliderTrackSizePx]);
 
+    const rootRef = useRef(null);
+    const { width: rootWidth, height: rootHeight } = useResizeObserver(rootRef);
+    const sliderLengthPx = isVertical ? rootHeight : rootWidth;
+
+    const thumbLengthPx = useMemo(() => {
+        const longest = meterSliderSizePx * thumbLengthFactorMaximum;
+        if (!sliderLengthPx) return longest;
+        const shortest = meterSliderSizePx * thumbLengthFactorMinimum;
+        return clamp(Math.round(sliderLengthPx * thumbLengthShareOfSlider), shortest, longest);
+    }, [meterSliderSizePx, sliderLengthPx]);
+
     const thumbStyleFinal = useMemo(() => ({
         ...thumbStyle,
         width: `${meterSliderSizePx}px`,
         height: `${meterSliderSizePx}px`,
+        ...(fineMode && {
+            [isVertical ? 'height' : 'width']: `${thumbLengthPx}px`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+        }),
         borderRadius: `${meterSliderSizePx / 2}px`,
-        backgroundColor: color ? 'var(--accent-a11)' : 'var(--gray-a8)',
+        backgroundColor: (fine && 'color-mix(in srgb, var(--yellow-9) 55%, transparent)') || (color ? 'var(--accent-a11)' : 'var(--gray-a8)'),
         // none beats the root's pan-x / pan-y once the finger is on the cap.
         ...(passThroughTrackTouches && { pointerEvents: 'auto', touchAction: 'none' }),
+        ...(fineMode && !prefersReducedMotion && { transition: 'background-color 100ms' }),
         ...(thumbKeyboardFocus && {
             boxShadow: mmcFocusVisibleShadow,
         }),
-    }), [color, thumbKeyboardFocus, passThroughTrackTouches, meterSliderSizePx]);
+    }), [
+        color, thumbKeyboardFocus, passThroughTrackTouches, meterSliderSizePx, isVertical, fine,
+        prefersReducedMotion, fineMode, thumbLengthPx,
+    ]);
+
+    const fineLabelStyle = useMemo(() => ({
+        fontSize: `${Math.round(meterSliderSizePx * 0.5)}px`,
+        lineHeight: 1,
+        fontWeight: 'var(--font-weight-medium)',
+        color: 'var(--black-a11)',
+        whiteSpace: 'nowrap',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        ...(isVertical && { writingMode: 'vertical-rl', transform: 'rotate(180deg)' }),
+    }), [meterSliderSizePx, isVertical]);
+
 
     const slider = (
         <Slider.Root
+            ref={rootRef}
             className="mmc-meter-slider"
             data-accent-color={color}
             defaultValue={[0]}
@@ -948,6 +1065,9 @@ export const MeterSlider = ({
             onValueChange={onValueChangeFinal}
             onValueCommit={onValueCommit}
             onPointerDown={onRootPointerDown}
+            onPointerMove={onRootPointerMove}
+            onPointerUp={onRootPointerUp}
+            onPointerCancel={onRootPointerCancel}
             onContextMenu={onSliderContextMenu}
             style={rootStyleFinal}
             disabled={!isInteractive}
@@ -999,7 +1119,9 @@ export const MeterSlider = ({
             </Slider.Track>
             {isInteractive && value !== undefined && (
                 <Slider.Thumb
-                    className="mmc-meter-slider__thumb"
+                    className={fineMode
+                        ? 'mmc-meter-slider__thumb mmc-meter-slider__thumb--fine-mode'
+                        : 'mmc-meter-slider__thumb'}
                     style={thumbStyleFinal}
                     aria-label={ariaLabel}
                     aria-valuenow={displayValue}
@@ -1016,7 +1138,9 @@ export const MeterSlider = ({
                     onDoubleClick={onResetValueClicked}
                     onMouseEnter={onThumbHover}
                     onMouseLeave={onThumbLeave}
-                />
+                >
+                    {fine && <span aria-hidden style={fineLabelStyle}>{t('Fine')}</span>}
+                </Slider.Thumb>
             )}
         </Slider.Root>
     );

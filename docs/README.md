@@ -18,8 +18,9 @@ Implementation guides for the Magical Mixing Console codebase. Start here by rol
 
 ## Releases
 
-1. [release-notes/3.0.0.md](./release-notes/3.0.0.md) — what is new in 3.0, for users
-2. [release-notes/x32.md](./release-notes/x32.md) — X32 and M32 support: coverage, open questions, how to help
+1. [release-notes/3.1.0.md](./release-notes/3.1.0.md) — what is new in 3.1, for users
+2. [release-notes/3.0.0.md](./release-notes/3.0.0.md) — what is new in 3.0, for users
+3. [release-notes/x32.md](./release-notes/x32.md) — X32 and M32 support: coverage, open questions, how to help
 
 ---
 
@@ -39,5 +40,6 @@ Implementation guides for the Magical Mixing Console codebase. Start here by rol
 | [gui/GUI.md](./gui/GUI.md) | GUI conventions |
 | [gui/LAYOUT.md](./gui/LAYOUT.md) | Page shells, header trail, entity view layout |
 | [gui/LIST_PATTERN.md](./gui/LIST_PATTERN.md) | List UI patterns |
+| [release-notes/3.1.0.md](./release-notes/3.1.0.md) | Version 3.1 release notes (users) |
 | [release-notes/3.0.0.md](./release-notes/3.0.0.md) | Version 3.0 release notes (users) |
 | [release-notes/x32.md](./release-notes/x32.md) | X32 and M32 support notes |

@@ -6,7 +6,7 @@
 
 **Free** and **open source** app for **Behringer X Air**, **Midas M Air**, **Behringer X32** and **Midas M32** digital mixers.
 
-**Download** from the [releases](https://github.com/matiasbarrios/magical-mixing-console/releases) page. New in 3.0: X32 and M32 support, see the [release notes](docs/release-notes/3.0.0.md) and the [X32 and M32 support notes](docs/release-notes/x32.md).
+**Download** from the [releases](https://github.com/matiasbarrios/magical-mixing-console/releases) page. New in 3.1: fine mode on level sliders and a choice of what Copy to copies, see the [release notes](docs/release-notes/3.1.0.md). X32 and M32 support came in 3.0, see the [X32 and M32 support notes](docs/release-notes/x32.md).
 
 ![Main screen](main.png)
 

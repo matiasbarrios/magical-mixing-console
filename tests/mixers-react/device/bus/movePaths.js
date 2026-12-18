@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUS_MOVE_PREAMP } from '@magical-mixing/mixers-react/device/bus/move.jsx';
 import { scheduleBusChannelMovePaths } from '@magical-mixing/mixers-react/device/scene/capturePaths.js';
 import {
+    busCopyPart,
     busMoveChanges,
     receptionMoveChanges,
     receptionPaths,
@@ -16,6 +17,24 @@ import {
 describe('channel move module', () => {
     it('loads the operation', () => {
         expect(BUS_MOVE_PREAMP).toBe('preamp');
+    });
+});
+
+
+describe('busCopyPart', () => {
+    it('sorts each path into the part of the bus it belongs to', () => {
+        expect(busCopyPart('bus.equalizer(3).parametric.gain(2)')).toBe('equalizer');
+        expect(busCopyPart('bus.lowCut(3).frequency')).toBe('equalizer');
+        expect(busCopyPart('bus.compressor(3).sidechain.source')).toBe('compressor');
+        expect(busCopyPart('bus.gate(3).threshold')).toBe('gate');
+        expect(busCopyPart('input.gain(5)')).toBe('preamp');
+        expect(busCopyPart('bus.to(3).level(17)')).toBe('sends');
+        expect(busCopyPart('bus.insert(3).fx')).toBe('insert');
+        expect(busCopyPart('bus.name(3)')).toBe('basics');
+        expect(busCopyPart('bus.monitor(3).delay.time')).toBe('basics');
+        expect(busCopyPart('bus.dca(3).on(1)')).toBe('groups');
+        expect(busCopyPart('bus.mg(3).on(2)')).toBe('groups');
+        expect(busCopyPart('bus.automix(3).weight')).toBe('groups');
     });
 });
 

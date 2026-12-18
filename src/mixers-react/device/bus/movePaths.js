@@ -38,6 +38,25 @@ export const remapSidechainSource = (path, value, fromSidechainId, toSidechainId
 };
 
 
+export const BUS_COPY_PARTS = [
+    'equalizer', 'compressor', 'gate', 'preamp', 'sends', 'basics', 'groups',
+];
+
+
+export const busCopyPart = (path) => {
+    if (path.startsWith('input.')) return 'preamp';
+    if (path.startsWith('bus.equalizer(') || path.startsWith('bus.lowCut(')) return 'equalizer';
+    if (path.startsWith('bus.compressor(')) return 'compressor';
+    if (path.startsWith('bus.gate(')) return 'gate';
+    if (path.startsWith('bus.to(')) return 'sends';
+    if (path.startsWith('bus.insert(')) return 'insert';
+    if (['bus.dca(', 'bus.mg(', 'bus.automix('].some(prefix => path.startsWith(prefix))) {
+        return 'groups';
+    }
+    return 'basics';
+};
+
+
 export const busMoveChanges = (captured, fromId, toId, sidechainIds = {}) => {
     const fromSidechainId = Object.hasOwn(sidechainIds, 'from') ? sidechainIds.from : fromId + 1;
     const toSidechainId = Object.hasOwn(sidechainIds, 'to') ? sidechainIds.to : toId + 1;

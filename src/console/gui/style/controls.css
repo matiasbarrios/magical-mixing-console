@@ -45,6 +45,14 @@
     box-shadow: var(--mmc-thumb-shadow);
 }
 
+.mmc-meter-slider__thumb--fine-mode {
+    box-shadow: none;
+}
+
+.mmc-meter-slider__thumb--fine-mode:hover {
+    filter: var(--base-button-solid-active-filter);
+}
+
 .mmc-meter-slider__thumb:focus {
     outline: none;
 }

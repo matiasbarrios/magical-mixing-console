@@ -16,6 +16,7 @@ const s = scene({
         if (next === undefined) return;
         sent.push([address, next]);
     },
+    setLocal: (address, value) => { values[address] = value; },
     send: (address, ...args) => { commands.push([address, ...args]); },
 });
 
@@ -79,6 +80,22 @@ describe('x32 scenes', () => {
             ['/rename', 'scene', 7, 'Verse'],
             ['/delete', 'scene', 7],
         ]);
+    });
+
+    it('holds what a save, a rename and a delete leave in the slot', () => {
+        s.save(SCENE_SEVEN, 'Chorus');
+        expect(s.active.read(SCENE_SEVEN)).toBe(true);
+        expect(s.name.read(SCENE_SEVEN)).toBe('Chorus');
+        s.name.set(SCENE_SEVEN, 'Verse');
+        expect(s.name.read(SCENE_SEVEN)).toBe('Verse');
+        s.erase(SCENE_SEVEN);
+        expect(s.active.read(SCENE_SEVEN)).toBe(false);
+        expect(s.name.read(SCENE_SEVEN)).toBe('');
+    });
+
+    it('keeps no name for a rename of an empty slot', () => {
+        s.name.set(SCENE_SEVEN, 'Verse');
+        expect(s.name.read(SCENE_SEVEN)).toBe(undefined);
     });
 
     it('goes to a scene the way the desk’s own button does', () => {

@@ -1,7 +1,7 @@
 {
   "name": "magical-mixing-console",
   "productName": "Magical Mixing Console",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "An app for controlling X Air, M Air, X32 and M32 digital mixers.",
   "workspaces": [
     "src/*"
@@ -44,7 +44,7 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0",
+    "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
@@ -66,15 +66,15 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
-    "@capacitor/android": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.0",
     "@capacitor/assets": "^4.0.0",
     "@capacitor/browser": "^9.0.0",
-    "@capacitor/core": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
     "@capacitor/device": "^9.0.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
-    "@capacitor/ios": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
     "@capacitor/splash-screen": "^9.0.0",
     "@capacitor/status-bar": "^9.0.0",
     "@capacitor/toast": "^9.0.0",
@@ -105,6 +105,7 @@
   "overrides": {
     "eslint": "$eslint",
     "@eslint/js": "$@eslint/js",
-    "xcode": "4.0.0"
+    "xcode": "4.0.0",
+    "node-html-parser": "^9.0.22"
   }
 }

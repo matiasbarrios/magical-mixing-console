@@ -32,6 +32,15 @@ const capacitorPlatformAdapter = {
 };
 
 
+// The native release builds read this file and refuse a development bundle.
+const environmentMarker = {
+    name: 'mmc-environment-marker',
+    generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'mmc-env', source: isProd ? 'production' : 'development' });
+    },
+};
+
+
 export const guiConfig = ({ outDir, port, capacitor = false }) => defineConfig({
     root: guiRoot,
     base: './',
@@ -39,6 +48,7 @@ export const guiConfig = ({ outDir, port, capacitor = false }) => defineConfig({
     plugins: [
         capacitor ? capacitorPlatformAdapter : null,
         react(),
+        environmentMarker,
     ].filter(Boolean),
     resolve: {
         alias: {

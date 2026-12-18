@@ -9,6 +9,7 @@ import {
     BUS_MOVE_NOT_CHANNEL,
     BUS_MOVE_PREAMP,
     BUS_MOVE_STEREO_LINK,
+    useBusCopyParts,
     useBusMove,
     useBusOptions,
     useBusStereoLink,
@@ -16,9 +17,10 @@ import {
 } from '@magical-mixing/mixers-react';
 import { useLanguage } from '../../../components/language';
 import { DropdownSelect } from '../../../components/base/dropdownSelect';
+import { ActiveToggleButton } from '../../../components/base/activeToggleButton';
 import { FallbackContext } from '../../../components/fallback/context';
 import { useUiSize } from '../../../components/theme';
-import { useVocabulary } from '../../../components/language/vocabulary';
+import { BusIconNameLabeled } from './name';
 
 
 // Constants
@@ -26,9 +28,24 @@ const MOVE_DESCRIPTION = 'Overwrites the destination channel and restores this o
 
 const MOVE_DESCRIPTION_BUS = 'Overwrites the destination bus, including who sends to it, and restores this one. Outputs stay.';
 
-const COPY_DESCRIPTION = 'Overwrites the destination channel with this one. Its input assignment, outputs and insert stay. Gain and phantom are copied to its input.';
+const COPY_DESCRIPTION = 'Overwrites what you pick on the destination channel. Its input assignment, outputs and insert stay. Gain and phantom go to its input.';
 
-const COPY_DESCRIPTION_BUS = 'Overwrites the destination bus with this one, including who sends to it. Its outputs stay.';
+const COPY_DESCRIPTION_BUS = 'Overwrites what you pick on the destination bus. Sends include who sends to it. Its outputs stay.';
+
+const PART_LABELS = {
+    equalizer: 'Equalizer and low cut',
+    compressor: 'Compressor',
+    gate: 'Gate',
+    preamp: 'Gain and phantom',
+    sends: 'Sends',
+    basics: 'Name, level, mute and pan',
+    groups: 'DCAs, mute groups and automix',
+};
+
+const PART_LABELS_BUS = {
+    ...PART_LABELS,
+    groups: 'DCAs and mute groups',
+};
 
 const READ_FAILED = 'Could not read this channel. Nothing was changed.';
 
@@ -64,17 +81,29 @@ const MODES = {
 const fallbackKey = busId => `bus-${busId}`;
 
 
-const TargetOption = ({ option }) => {
+const PartToggle = ({
+    part, labels, active, onToggle,
+}) => {
+    const { t } = useLanguage();
     const { textSize } = useUiSize();
-    const { identifierShort } = useVocabulary();
+    const toggle = useCallback(() => onToggle(part), [onToggle, part]);
+
+    return (
+        <Flex align="center" justify="between" gapX="3">
+            <Text size={textSize}>{ t(labels[part]) }</Text>
+            <ActiveToggleButton active={active} onClick={toggle} labels="yesNo" />
+        </Flex>
+    );
+};
+
+
+const TargetOption = ({ option }) => {
     const { has, value } = useBusStereoLink(option.id);
     const unavailable = has !== true || value === undefined || !!value;
 
     return (
         <DropdownSelect.Option id={option.id} disabled={unavailable} noWhiteSpace>
-            <Text size={textSize}>
-                { identifierShort(option.type, option.number) }
-            </Text>
+            <BusIconNameLabeled busId={option.id} />
         </DropdownSelect.Option>
     );
 };
@@ -118,7 +147,6 @@ const MoveTo = ({
     busId, onDone, onBusy, onError,
 }) => {
     const { t } = useLanguage();
-    const { identifierShort } = useVocabulary();
     const { textSize } = useUiSize();
     const { disabled } = useDevice();
     const navigate = useNavigate();
@@ -126,10 +154,21 @@ const MoveTo = ({
     const bus = useMemo(() => get(busId), [get, busId]);
     const { has: stereoHas, value: stereoValue } = useBusStereoLink(busId);
     const { move, copy } = useBusMove(busId);
+    const copyParts = useBusCopyParts(busId);
     const { icons, setIcons, colors, setColors } = useContext(FallbackContext);
 
     const [pending, setPending] = useState(null);
     const [busyMode, setBusyMode] = useState(null);
+    const [skippedParts, setSkippedParts] = useState([]);
+    const pickedParts = useMemo(() => (
+        copyParts.filter(part => !skippedParts.includes(part))
+    ), [copyParts, skippedParts]);
+
+    const toggleSkipped = useCallback((part) => {
+        setSkippedParts(skipped => (
+            skipped.includes(part) ? skipped.filter(p => p !== part) : [...skipped, part]
+        ));
+    }, []);
 
     const targets = useMemo(() => {
         if (!bus || !MOVABLE_TYPES.includes(bus.type)) return [];
@@ -158,6 +197,7 @@ const MoveTo = ({
     const onPick = useCallback((mode, id) => {
         if (busyMode) return;
         onError(null);
+        setSkippedParts([]);
         setPending({ mode, id });
     }, [busyMode, onError]);
 
@@ -169,28 +209,31 @@ const MoveTo = ({
         if (!pending || busyMode) return;
         const { mode, id: destId } = pending;
         const keepSource = mode === 'copy';
+        const withLook = !keepSource || pickedParts.includes('basics');
 
         onError(null);
         setBusy(mode);
         try {
-            const result = await (keepSource ? copy(destId) : move(destId));
+            const result = await (keepSource ? copy(destId, pickedParts) : move(destId));
             if (!result.ok) {
                 onError(errorText(result.reason));
                 return;
             }
 
-            const fromKey = fallbackKey(busId);
-            const toKey = fallbackKey(destId);
-            setIcons({
-                ...icons,
-                [toKey]: icons[fromKey] ?? null,
-                ...(!keepSource && { [fromKey]: null }),
-            });
-            setColors({
-                ...colors,
-                [toKey]: colors[fromKey] ?? null,
-                ...(!keepSource && { [fromKey]: null }),
-            });
+            if (withLook) {
+                const fromKey = fallbackKey(busId);
+                const toKey = fallbackKey(destId);
+                setIcons({
+                    ...icons,
+                    [toKey]: icons[fromKey] ?? null,
+                    ...(!keepSource && { [fromKey]: null }),
+                });
+                setColors({
+                    ...colors,
+                    [toKey]: colors[fromKey] ?? null,
+                    ...(!keepSource && { [fromKey]: null }),
+                });
+            }
             onDone();
             if (!keepSource) navigate(`/bus/${destId}`);
         } catch (e) {
@@ -200,8 +243,8 @@ const MoveTo = ({
             setBusy(null);
         }
     }, [
-        pending, busyMode, onError, setBusy, copy, move, errorText, busId, icons, setIcons,
-        colors, setColors, onDone, navigate,
+        pending, busyMode, pickedParts, onError, setBusy, copy, move, errorText, busId, icons,
+        setIcons, colors, setColors, onDone, navigate,
     ]);
 
     if (!bus || !MOVABLE_TYPES.includes(bus.type)) return null;
@@ -216,9 +259,7 @@ const MoveTo = ({
     }
 
     const pendingMode = MODES[pending?.mode ?? 'move'];
-    const pendingLabel = pendingTarget
-        ? identifierShort(pendingTarget.type, pendingTarget.number)
-        : '';
+    const pendingCopy = pending?.mode === 'copy';
 
     return (
         <>
@@ -229,11 +270,32 @@ const MoveTo = ({
             <AlertDialog.Root open={pending !== null} onOpenChange={onConfirmOpenChange}>
                 <AlertDialog.Content maxWidth="450px">
                     <AlertDialog.Title>
-                        { pendingLabel ? `${t(pendingMode.label)} ${pendingLabel}?` : t(pendingMode.label) }
+                        <Flex as="span" align="center" gapX="2" wrap="wrap">
+                            <span>{ t(pendingMode.label) }</span>
+                            {pendingTarget && (
+                                <Flex as="span" align="center">
+                                    <BusIconNameLabeled busId={pendingTarget.id} size="5" />
+                                    <span>?</span>
+                                </Flex>
+                            )}
+                        </Flex>
                     </AlertDialog.Title>
                     <AlertDialog.Description size={textSize}>
                         { t(isSecondary ? pendingMode.descriptionBus : pendingMode.description) }
                     </AlertDialog.Description>
+                    {pendingCopy && (
+                        <Flex direction="column" gapY="2" mt="4">
+                            {copyParts.map(part => (
+                                <PartToggle
+                                    key={part}
+                                    part={part}
+                                    labels={isSecondary ? PART_LABELS_BUS : PART_LABELS}
+                                    active={pickedParts.includes(part)}
+                                    onToggle={toggleSkipped}
+                                />
+                            ))}
+                        </Flex>
+                    )}
                     <Flex justify="end" gapX="3" mt="4">
                         <AlertDialog.Cancel>
                             <Button size={textSize} variant="soft" color="gray">
@@ -246,7 +308,7 @@ const MoveTo = ({
                                 variant="soft"
                                 color="red"
                                 onClick={onAccept}
-                                disabled={disabled || !!busyMode}
+                                disabled={disabled || !!busyMode || (pendingCopy && !pickedParts.length)}
                             >
                                 { t(isSecondary ? pendingMode.acceptBus : pendingMode.accept) }
                             </Button>
